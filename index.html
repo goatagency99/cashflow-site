@@ -1,0 +1,213 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<meta name="theme-color" content="#10100f">
+  <meta name="description" content="CashFlow — idei de afaceri și rapoarte personalizate în funcție de buget, oraș și obiective.">
+  <title>CashFlow — Găsește afacerea potrivită</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="i18n.js"></script>
+  <script>window.CF_CONFIG = { checkoutEndpoint: "", sendEndpoint: "/api/send" };</script>
+  <script src="data.js" defer></script>
+  <script src="data_ideas.js" defer></script>
+  <script src="data_core.js" defer></script>
+  <script src="data_permits.js" defer></script>
+  <script src="data_more1.js" defer></script>
+  <script src="data_more2.js" defer></script>
+  <script src="data_more3.js" defer></script>
+  <script src="data_extra.js" defer></script>
+  <script src="templates.js" defer></script>
+  <script src="export.js" defer></script>
+  <script src="map3d.js" defer></script>
+  <script src="script.js" defer></script>
+
+
+  <div class="grain" aria-hidden="true"></div>
+  
+  <div class="lang-gate" id="lang-gate" role="dialog" aria-modal="true" aria-labelledby="lang-gate-title" hidden data-i18n-skip>
+    <div class="lang-gate-box">
+      <div class="lang-gate-mark">CashFlow<span>.</span></div>
+      <h2 id="lang-gate-title">Choose your language<br><em>Alege limba</em></h2>
+      <p>Scegli la lingua · Choisissez votre langue · Sprache wählen · Elige tu idioma</p>
+      <div class="lang-gate-grid">
+        <button type="button" data-lang="en"><strong>English</strong><span>EN</span></button>
+        <button type="button" data-lang="ro"><strong>Română</strong><span>RO</span></button>
+        <button type="button" data-lang="it"><strong>Italiano</strong><span>IT</span></button>
+        <button type="button" data-lang="fr"><strong>Français</strong><span>FR</span></button>
+        <button type="button" data-lang="de"><strong>Deutsch</strong><span>DE</span></button>
+        <button type="button" data-lang="es"><strong>Español</strong><span>ES</span></button>
+      </div>
+      <p class="lang-gate-note">You can change the language at any time from the menu. · Poți schimba limba oricând din meniu.</p>
+    </div>
+  </div>
+  <header class="site-header">
+    <a class="wordmark" href="#top" aria-label="CashFlow, pagina principală"><span class="wordmark-main">Cash<span>Flow</span><i>.</i></span><span class="wordmark-sub">DON'T CHANGE THE GAME, BE THE GAME</span></a>
+    <button class="menu-toggle" aria-label="Deschide meniul" aria-expanded="false"><span></span><span></span></button>
+    <nav class="nav-links" aria-label="Navigare principală"><select id="lang-select" class="lang-select" aria-label="Limba / Language" data-i18n-skip></select>
+      <a href="#how">Cum funcționează</a><a href="#pricing">Pachete</a><a href="fonduri.html">Fonduri deschise</a><a href="calculator.html">Calculator</a><a href="#faq">Întrebări frecvente</a>
+      <a class="nav-cta" href="#questionnaire">Începe analiza <span>↗&#xFE0E;</span></a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero section-shell">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> STRATEGIE PENTRU URMĂTORUL TĂU PAS</div>
+        <h1>We are the right hand to your <em>next big move.</em></h1>
+        <p class="hero-lead">CashFlow is where ambition meets strategy. We help you turn that “what if” into a real business move, with tailored ideas, smart financial insights, and a clear game plan built around your budget, your vision, and your goals.</p>
+        <p class="hero-secondary">No random advice. No fake promises. Just solid research, strategic thinking, and actionable moves to help you build something real. Whether you’re starting from zero or looking to level up, we bring the blueprint — you bring the ambition.</p>
+        <div class="hero-actions"><a href="#questionnaire" class="button button-light">Începe analiza <span>↗&#xFE0E;</span></a><a href="#how" class="text-link">Vezi cum funcționează <span>↓</span></a></div>
+        <div class="hero-signoff"><span class="signoff-line"></span><span>Think bigger. Move smarter. Make it count.</span></div>
+      </div>
+      <div class="hero-art" role="img" aria-label="Imagine abstractă, texturată, în nuanțe de verde și albastru">
+        <div class="art-label art-label-top">CF / 001 <span>BUSINESS BLUEPRINT</span></div>
+        <div class="art-glow"></div><div class="art-hand"><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="art-ring"></div><div class="art-caption"><span>01—03</span><strong>BUILD YOUR<br>OWN DIRECTION.</strong></div>
+        <div class="art-label art-label-bottom">WE’RE GOING EVERYWHERE BUT BROKE <span>↗&#xFE0E;</span></div>
+      </div>
+      <div class="hero-bottomline"><span>CashFlow — Your vision. Our strategy.</span><span>ROMANIA · BUILT AROUND YOU</span></div>
+    </section>
+
+    <section class="pricing section-shell" id="pricing">
+      <div class="section-heading pricing-heading"><div><div class="eyebrow">CASHFLOW — PRICING</div><h2>One vision.<br><em>Three opportunities.</em></h2></div><p>Un plan potrivit începe cu întrebările potrivite. Alege nivelul de analiză de care ai nevoie.</p></div>
+      <div class="pricing-grid">
+        <article class="price-card" data-package="starter">
+          <div class="price-card-top"><span class="plan-index">Starter</span><span class="plan-mark">↗</span></div>
+          <div class="price"><strong>89</strong><span>RON</span></div><h3>Business Idea Report</h3>
+          <p class="plan-desc">Claritate pentru primul pas.</p>
+          <ul><li>3 idei de afaceri personalizate</li><li>Estimări ale investiției inițiale</li><li>Oportunități și riscuri cheie</li><li>Adaptare la buget și locație</li></ul>
+          <a class="button button-outline choose-plan" href="#questionnaire" data-choose="starter">Alege pachetul <span>↗&#xFE0E;</span></a>
+        </article>
+        <article class="price-card featured" data-package="pro">
+          <div class="popular-tag">MOST POPULAR</div>
+          <div class="price-card-top"><span class="plan-index">Pro</span><span class="plan-mark">✳</span></div>
+          <div class="price"><strong>149</strong><span>RON</span></div><h3>Business Blueprint</h3>
+          <p class="plan-desc">Planificare detaliată pentru acțiune.</p>
+          <ul><li>Tot ce include Starter</li><li>Costuri de pornire și lunare</li><li>Proiecții și scenarii financiare</li><li>Public țintă și concurență</li><li>Plan de acțiune pe 90 de zile</li><li>Alerte automate pe e-mail: fonduri europene, următoarele business-uri în creștere și unde se investește mai mult la începutul lui 2027</li></ul>
+          <a class="button button-light choose-plan" href="#questionnaire" data-choose="pro">Alege pachetul <span>↗&#xFE0E;</span></a>
+        </article>
+        <article class="price-card" data-package="elite">
+          <div class="price-card-top"><span class="plan-index">Elite</span><span class="plan-mark">✳</span></div>
+          <div class="price"><strong>349</strong><span>RON</span></div><h3>Premium Business Strategy</h3>
+          <p class="plan-desc">Analiză aprofundată și comparație strategică.</p>
+          <ul><li>Tot ce include Pro</li><li>Analiză detaliată pentru toate ideile</li><li>Comparație oportunități, una lângă alta</li><li>Strategie avansată de validare</li><li>Plan financiar și indicatori cheie</li><li>Cercetare extinsă cu surse</li><li>Asistență pe e-mail pentru orice nelămurire și îndrumare</li></ul>
+          <a class="button button-outline choose-plan" href="#questionnaire" data-choose="elite">Alege pachetul <span>↗&#xFE0E;</span></a>
+        </article>
+      </div>
+      <p class="pricing-footnote">Prețurile sunt afișate în RON. Plata online se activează la lansare.</p>
+    </section>
+
+    <section class="how section-shell" id="how">
+      <div class="eyebrow">SIMPLU ȘI TRANSPARENT</div>
+      <div class="section-heading how-heading"><h2>Completezi. Alegi.<br><em>Primești analiza.</em></h2><p>Raportul oferă o bază de lucru, nu o promisiune de rezultat. Ipotezele și estimările sunt marcate, iar informațiile actuale trebuie însoțite de surse și date de verificare în raportul final.</p></div>
+      <div class="steps-grid">
+        <article class="step"><div class="step-number">01</div><div class="step-line"></div><h3>Completezi chestionarul</h3><p>Ne spui despre buget, oraș, experiență, timp și obiective.</p><a href="#questionnaire" class="step-link">Începe aici ↗</a></article>
+        <article class="step"><div class="step-number">02</div><div class="step-line"></div><h3>Alegi nivelul raportului</h3><p>Selectezi formatul potrivit nevoii tale și transmiți datele de contact.</p><a href="#pricing" class="step-link">Compară pachetele ↗</a></article>
+        <article class="step"><div class="step-number">03</div><div class="step-line"></div><h3>Primești analiza personalizată</h3><p>În versiunea completă, raportul se generează după confirmarea plății și se trimite pe e-mail.</p><a href="#questionnaire" class="step-link">Completează profilul ↗</a></article>
+      </div>
+    </section>
+
+    <section class="questionnaire-section section-shell" id="questionnaire">
+      <div class="questionnaire-intro"><div class="eyebrow"><span class="eyebrow-dot"></span> CHESTIONAR DE PROFIL</div><h2>Începem cu<br><em>situația ta.</em></h2><p>Județul și orașul determină profilul de piață, nivelul concurenței, prețurile și costurile folosite în analiză.</p><div class="form-meta"><span>◷ &nbsp; Durată estimată: 3–5 minute</span><span>↗ &nbsp; Raportul apare imediat, cu descărcare PDF și Word</span></div><div class="questionnaire-note"><span class="note-icon">i</span><p><strong>Important</strong><br>Nu introduce date sensibile (CNP, carduri, parole).</p></div></div>
+      <form class="profile-form" id="profile-form">
+        <div class="form-header"><span>YOUR PROFILE</span><span>01 — 08</span></div>
+        <div class="form-progress"><span></span></div>
+        <div class="form-grid">
+          <label class="field full"><span>Buget disponibil <b>*</b></span><select name="budget" required><option value="" disabled selected>Alege bugetul</option><option value="sub 3.000 lei">Sub 3.000 lei</option><option value="3.000–10.000 lei">3.000–10.000 lei</option><option value="10.000–30.000 lei">10.000–30.000 lei</option><option value="30.000–100.000 lei">30.000–100.000 lei</option><option value="100.000–500.000 lei">100.000–500.000 lei</option><option value="500.000–2.000.000 lei">500.000–2.000.000 lei</option><option value="peste 2.000.000 lei">Peste 2.000.000 lei</option></select></label>
+          <label class="field full"><span>Pachet dorit <b>*</b></span><select name="package" id="package-select" required><option value="" disabled selected>Selectează pachetul</option><option value="starter">Starter — 89 RON</option><option value="pro">Pro — 149 RON</option><option value="elite">Elite — 349 RON</option></select></label>
+          <label class="field"><span>Județ <b>*</b></span><select name="county" id="county-select" data-i18n-skip required><option value="" disabled selected>Alege județul</option></select></label>
+          <label class="field"><span>Oraș <b>*</b></span><input name="city" id="city-input" list="city-list" autocomplete="off" placeholder="ex. Cluj-Napoca" required><datalist id="city-list" data-i18n-skip></datalist><small class="field-hint" id="city-hint" aria-live="polite" data-i18n-skip></small></label>
+          <label class="field full"><span>Experiență profesională</span><select name="experience"><option value="" selected>Alege varianta potrivită</option><option value="Începător, fără experiență antreprenorială">Începător, fără experiență antreprenorială</option><option value="Am experiență într-un domeniu">Am experiență într-un domeniu</option><option value="Am mai avut o afacere">Am mai avut o afacere</option><option value="Am deja o afacere și vreau să cresc">Am deja o afacere și vreau să cresc</option></select></label>
+          <label class="field"><span>Ore disponibile / săptămână</span><select name="hours"><option value="" selected>Selectează</option><option value="Sub 5 ore">Sub 5 ore</option><option value="5–10 ore">5–10 ore</option><option value="10–20 ore">10–20 ore</option><option value="Peste 20 de ore">Peste 20 de ore</option><option value="Full-time">Full-time</option></select></label>
+          <label class="field"><span>Domeniu preferat</span><select name="industry" data-i18n-skip><option value="" selected>Deschis la sugestii</option><option value="Servicii locale">Servicii locale</option><option value="Comerț online">Comerț online</option><option value="Servicii digitale">Servicii digitale</option><option value="Educație și training">Educație și training</option><option value="Food & beverage">Food & beverage</option><option value="Producție / handmade">Producție / handmade</option><option value="Turism și ospitalitate">Turism și ospitalitate</option><option value="Sănătate, beauty și wellness">Sănătate, beauty și wellness</option><option value="Construcții și imobiliare">Construcții și imobiliare</option><option value="Agricultură și procesare">Agricultură și procesare</option><option value="Energie și mediu">Energie și mediu</option><option value="Transport și logistică">Transport și logistică</option><option value="Producție industrială">Producție industrială</option><option value="Sport, divertisment și media">Sport, divertisment și media</option><option value="Servicii profesionale și consultanță">Servicii profesionale și consultanță</option><option value="Alt domeniu">Alt domeniu</option></select></label>
+          <label class="field"><span>Cum vrei să lucrezi?</span><select name="workstyle"><option value="" selected>Selectează</option><option value="Online, de acasă">Online, de acasă</option><option value="La locație fizică">La locație fizică</option><option value="Hibrid">Hibrid</option><option value="Nu am o preferință">Nu am o preferință</option></select></label>
+          <label class="field"><span>Toleranță la risc</span><select name="risk"><option value="" selected>Selectează</option><option value="Scăzută — vreau să testez prudent">Scăzută — vreau să testez prudent</option><option value="Moderată — pot experimenta controlat">Moderată — pot experimenta controlat</option><option value="Ridicată — sunt dispus să investesc în creștere">Ridicată — sunt dispus să investesc în creștere</option></select></label>
+          <label class="field full"><span>Obiectiv financiar lunar (lei)</span><input type="number" name="goal" min="0" placeholder="ex. venit net dorit: 5000"></label>
+          <label class="field full"><span>Nume de familie (apare pe harta 3D)</span><input name="surname" placeholder="ex. Popescu" autocomplete="family-name" maxlength="30"></label>
+          <label class="field full"><span>E-mail pentru livrare <b>*</b></span><input type="email" name="email" placeholder="nume@email.ro" required></label>
+        </div>
+        <div class="consents"><label class="check-field"><input type="checkbox" name="privacy" required><span>Am citit Politica de confidențialitate și sunt de acord cu prelucrarea datelor pentru răspunsul la solicitarea mea.</span></label><label class="check-field"><input type="checkbox" name="disclaimer" required><span>Înțeleg că raportul conține estimări și ipoteze, nu constituie consultanță financiară, juridică sau fiscală și nu garantează profit.</span></label><label class="check-field"><input type="checkbox" name="waiver" required><span>Solicit începerea furnizării raportului imediat după plată și înțeleg că, după livrare, îmi pierd dreptul de retragere pentru acest conținut digital.</span></label></div>
+        <button type="submit" class="button button-light form-submit">Vezi raportul meu <span>↗&#xFE0E;</span></button>
+        <p class="form-disclaimer">Răspunsurile tale rămân în browser până alegi să trimiți raportul.</p>
+        <div class="history-box" id="history" hidden data-i18n-skip></div>
+      </form>
+    </section>
+
+    <section class="report-section" id="report" hidden aria-live="polite">
+      <div class="report-shell"><article class="report-result" id="report-result"></article></div>
+    </section>
+
+    <section class="example section-shell" id="examples">
+      <div class="example-top"><div><div class="eyebrow">EXEMPLU</div><h2>Vezi cum arată<br><em>o recomandare.</em></h2></div><div class="example-copy"><p>Trei direcții posibile, formulate ca ipoteze de verificat înainte să investești. Fără cifre inventate.</p><span>EXEMPLU DE RAPORT</span></div></div>
+      <div class="ideas-grid">
+        <article class="idea-card"><div class="idea-letter">A</div><div class="idea-tag">LOW OVERHEAD</div><h3>Serviciu local</h3><p>Se evaluează în funcție de competențe, cerere locală, costuri fixe și autorizări aplicabile.</p><div class="idea-footer"><span>DIRECTION 01</span><span>↗&#xFE0E;</span></div></article>
+        <article class="idea-card"><div class="idea-letter">B</div><div class="idea-tag">NICHE MARKET</div><h3>Comerț de nișă</h3><p>Înainte de stoc, se testează interesul, marja posibilă, logistica și costul de atragere a clienților.</p><div class="idea-footer"><span>DIRECTION 02</span><span>↗&#xFE0E;</span></div></article>
+        <article class="idea-card"><div class="idea-letter">C</div><div class="idea-tag">DIGITAL FIRST</div><h3>Servicii digitale</h3><p>Se poate testa printr-o ofertă pilot; rezultatul depinde de abilități și accesul la clienți.</p><div class="idea-footer"><span>DIRECTION 03</span><span>↗&#xFE0E;</span></div></article>
+      </div>
+      <p class="example-caveat">Exemplu generic, nu recomandare individuală validată. Investițiile, concurența, autorizările și scenariile financiare trebuie documentate din surse actuale înaintea livrării reale.</p>
+    </section>
+
+    <section class="about section-shell" id="despre">
+      <div class="eyebrow">CINE SUNTEM</div>
+      <h2>Oameni care au pornit<br><em>afaceri, nu doar idei.</em></h2>
+      <div class="about-cols"><p>Cash Flow se face la București, de antreprenori care conduc mai multe afaceri în același timp. Știm cum arată prima mutare când bugetul e mic și timpul e puțin.</p><p>Nu promitem rezultate. Îți arătăm cifrele, sursele și pașii de parcurs, ca să decizi cu cap.</p></div>
+    </section>
+
+    <section class="faq-section section-shell" id="faq">
+      <div class="faq-title"><div class="eyebrow">ÎNTREBĂRI FRECVENTE</div><h2>Răspunsuri directe,<br><em>înainte să începi.</em></h2><p>Claritate înainte de orice decizie.</p></div>
+      <div class="faq-list">
+        <details><summary>Raportul garantează profit sau succes?<span>+</span></summary><p>Nu. Raportul este un instrument de analiză și planificare. Rezultatele depind de execuție, piață și numeroși factori externi.</p></details>
+        <details><summary>Cum sunt tratate estimările?<span>+</span></summary><p>Estimările trebuie marcate explicit, împreună cu ipotezele folosite. Afirmațiile actuale despre piață trebuie susținute de surse și de data verificării.</p></details>
+        <details><summary>Este plata și livrarea automată activă?<span>+</span></summary><p>Nu în această versiune. Sunt necesare configurarea unui backend securizat, procesatorul de plăți, serviciul AI și serviciul de e-mail, urmate de testarea confirmărilor de plată.</p></details>
+        <details><summary>Pot cere rambursarea?<span>+</span></summary><p>Condițiile exacte, inclusiv informarea privind dreptul de retragere pentru conținut digital și eventualul acord pentru începerea prestării, trebuie stabilite și validate juridic înainte de lansare.</p></details>
+        <details><summary>Cum vă contactez?<span>+</span></summary><p>Pentru versiunea publică, adaugă o adresă reală de suport și datele operatorului. Nu publica site-ul comercial până când aceste informații nu sunt completate.</p></details>
+      </div>
+    </section>
+
+    <section class="legal-section section-shell" id="legal">
+      <div class="eyebrow">INFORMAȚII LEGALE · PROIECT DE COMPLETAT ȘI VALIDAT JURIDIC</div><h2>Termeni, confidențialitate<br><em>și rambursări.</em></h2>
+      <p class="legal-intro">Textele de mai jos sunt ciorne complete, cu câmpuri marcate [●] pentru datele operatorului. Înainte de lansarea comercială trebuie completate și validate de un avocat. Versiunea demonstrativă nu colectează și nu transmite date pe server.</p>
+      <div class="legal-docs">
+        <details><summary><span>01 / TERMENI</span>Termeni și condiții</summary><div class="legal-body">
+          <h4>1. Operatorul</h4><p>Serviciul este furnizat de [DENUMIRE SRL], cod unic de înregistrare [●], înregistrată la Registrul Comerțului sub nr. [●], cu sediul în [●], e-mail [●], telefon [●] („Operatorul”).</p>
+          <h4>2. Serviciul</h4><p>Operatorul furnizează un raport digital informativ, personalizat pe baza răspunsurilor din chestionar, în trei variante: Starter, Pro și Elite. Conținutul fiecărui pachet este descris pe pagina de prețuri. Prețurile sunt afișate în lei și includ TVA, dacă Operatorul este plătitor de TVA.</p>
+          <h4>3. Comanda și plata</h4><p>Comanda este finalizată după completarea chestionarului, acceptarea acestor termeni și plata prin procesatorul de plăți. Operatorul nu stochează datele cardului. După confirmarea plății, clientul primește factura electronic.</p>
+          <h4>4. Livrarea</h4><p>Raportul se livrează pe adresa de e-mail indicată de client și poate fi descărcat din pagină, de regulă în [●] minute de la confirmarea plății. Clientul răspunde de corectitudinea adresei de e-mail.</p>
+          <h4>5. Natura raportului</h4><p>Raportul conține estimări, ipoteze și informații generale despre piață, autorizări și costuri. Nu constituie consultanță financiară, juridică, fiscală sau de investiții și nu garantează venituri, profit sau obținerea autorizațiilor. Clientul trebuie să verifice informațiile cu surse oficiale și cu specialiști autorizați înainte de a lua decizii.</p>
+          <h4>6. Proprietate intelectuală</h4><p>Raportul este livrat clientului pentru utilizare proprie. Clientul nu îl poate revinde sau distribui public. Operatorul păstrează drepturile asupra metodologiei, structurii și bazelor de date.</p>
+          <h4>7. Obligațiile clientului</h4><p>Clientul furnizează informații corecte, nu utilizează serviciul în scopuri ilegale și nu încearcă să afecteze funcționarea site-ului.</p>
+          <h4>8. Răspunderea</h4><p>În limitele permise de lege, răspunderea Operatorului pentru prejudicii indirecte sau pentru pierderi de profit generate de deciziile luate pe baza raportului este exclusă. Limitarea nu se aplică în caz de dol sau culpă gravă și nu afectează drepturile legale ale consumatorilor.</p>
+          <h4>9. Reclamații și soluționarea litigiilor</h4><p>Reclamațiile se trimit la [adresa de e-mail] și se soluționează în [●] zile. Consumatorii se pot adresa ANPC și entităților de soluționare alternativă a litigiilor (SAL), precum și instanțelor competente.</p>
+          <h4>10. Legea aplicabilă</h4><p>Contractul este guvernat de legea română. Operatorul poate actualiza acești termeni; versiunea aplicabilă este cea în vigoare la data comenzii.</p>
+        </div></details>
+        <details><summary><span>02 / CONFIDENȚIALITATE</span>Politica de confidențialitate</summary><div class="legal-body">
+          <h4>1. Operatorul de date</h4><p>[DENUMIRE SRL], CUI [●], sediu [●], contact pentru date personale: [e-mail]. Responsabil cu protecția datelor (dacă este desemnat): [●].</p>
+          <h4>2. Ce date colectăm</h4><p>Date din chestionar (buget, județ și oraș, experiență, timp disponibil, preferințe, obiectiv financiar), adresa de e-mail, datele de facturare și datele tehnice minime (adresă IP, tipul browserului) necesare funcționării și securității. Datele cardului sunt procesate direct de procesatorul de plăți.</p>
+          <h4>3. Scopuri și temeiuri</h4><ul><li>Generarea și livrarea raportului: executarea contractului (art. 6 alin. 1 lit. b din RGPD).</li><li>Emiterea facturilor și obligațiile contabile și fiscale: obligație legală (art. 6 alin. 1 lit. c).</li><li>Securitate, prevenirea fraudei și apărarea drepturilor: interes legitim (art. 6 alin. 1 lit. f).</li><li>Comunicări comerciale: doar cu consimțământul tău (art. 6 alin. 1 lit. a), retragibil oricând.</li></ul>
+          <h4>4. Destinatari</h4><p>Procesatorul de plăți, furnizorul de e-mail, furnizorul de găzduire, contabilul și autoritățile, atunci când legea o cere. Încheiem acorduri de prelucrare cu fiecare împuternicit. Dacă un furnizor se află în afara Spațiului Economic European, transferul se face cu garanțiile prevăzute de RGPD.</p>
+          <h4>5. Perioade de păstrare</h4><p>Datele din chestionar și raportul: [●] luni de la livrare. Documentele financiar-contabile: perioadele impuse de legislația în vigoare. Datele pentru marketing: până la retragerea consimțământului.</p>
+          <h4>6. Drepturile tale</h4><p>Ai dreptul de acces, rectificare, ștergere, restricționare, portabilitate și opoziție, precum și dreptul de a retrage consimțământul. Ne poți scrie la [e-mail]. Ai dreptul de a depune plângere la Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (ANSPDCP).</p>
+          <h4>7. Securitate, cookie-uri și minori</h4><p>Aplicăm măsuri tehnice și organizatorice rezonabile. Folosim doar cookie-uri strict necesare, iar pentru cele analitice sau de marketing cerem consimțământul. Serviciul se adresează persoanelor de minimum 18 ani.</p>
+          <p class="legal-note">În versiunea demonstrativă, datele din chestionar rămân în browserul tău (inclusiv istoricul local de rapoarte, pe care îl poți șterge) și nu sunt transmise pe un server.</p>
+        </div></details>
+        <details><summary><span>03 / RAMBURSARE</span>Rambursare și retragere</summary><div class="legal-body">
+          <h4>1. Dreptul de retragere</h4><p>Consumatorii care încheie contracte la distanță au, în general, dreptul de a se retrage în 14 zile fără a justifica decizia. Pentru conținutul digital furnizat pe un suport nematerial, dreptul de retragere se pierde dacă executarea a început cu acordul prealabil expres al consumatorului și cu recunoașterea faptului că își pierde dreptul de retragere.</p>
+          <h4>2. Acordul la comandă</h4><p>La finalizarea comenzii, clientul bifează o casetă prin care solicită începerea furnizării raportului imediat după plată și confirmă că își pierde dreptul de retragere odată ce raportul a fost livrat. Fără această bifare, comanda nu poate fi finalizată.</p>
+          <h4>3. Când rambursăm</h4><p>Rambursăm integral dacă raportul nu a fost livrat în [●] ore de la plată din motive imputabile Operatorului, dacă raportul este substanțial diferit de pachetul comandat sau dacă plata a fost dublată din eroare. Corectăm gratuit erorile materiale (de exemplu date de intrare preluate greșit) în [●] zile de la sesizare.</p>
+          <h4>4. Cum rambursăm</h4><p>Rambursarea se face în maximum 14 zile, prin aceeași metodă de plată. Solicitările se trimit la [e-mail], cu numărul de referință al raportului.</p>
+          <p class="legal-note">Condițiile finale trebuie validate juridic, în special formularea acordului și informațiile precontractuale obligatorii.</p>
+        </div></details>
+      </div>
+    </section>
+
+    <section class="closing section-shell"><div class="closing-mark">CF<span>.</span></div><div><div class="eyebrow">YOUR NEXT MOVE STARTS HERE</div><h2>Primul pas este să-ți<br><em>clarifici opțiunile.</em></h2></div><a href="#questionnaire" class="button button-light">Completează chestionarul <span>↗&#xFE0E;</span></a></section>
+  </main>
+
+  <footer class="site-footer section-shell">
+    <div class="footer-top"><a class="wordmark footer-wordmark" href="#top"><span class="wordmark-main">Cash<span>Flow</span><i>.</i></span><span class="wordmark-sub">YOUR VISION. OUR STRATEGY.</span></a><p>Idei de afaceri și instrumente de planificare, construite în jurul profilului și resurselor tale.</p><div class="footer-links"><a href="#how">Cum funcționează</a><a href="#pricing">Pachete</a><a href="#questionnaire">Chestionar</a><a href="#faq">Întrebări frecvente</a><a href="#examples">Exemple de rapoarte</a></div></div>
+    <div class="footer-legal"><a href="#legal">Termeni și condiții</a><a href="#legal">Politica de confidențialitate</a><a href="#legal">Rambursări și retragere</a><span>Contact și suport: suport@cashflow.ro</span></div>
+    <div class="footer-bottom"><span>© <span id="year"></span> Cash Flow. Toate drepturile rezervate.</span><p>Conținutul site-ului are caracter informativ și de planificare. Estimările nu reprezintă oferte ferme, consultanță juridică, fiscală ori financiară și nu constituie promisiune de venit.</p></div>
+    </footer>
+
+</body></html>

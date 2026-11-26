@@ -115,7 +115,7 @@ window.CF_I18N = (() => {
       gate.hidden = !!savedLang();
       const sugg = gate.querySelector(`[data-lang="${start}"]`); if (sugg) sugg.classList.add('suggested');
       gate.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', async () => {
-        await setLang(b.dataset.lang); if (sel) sel.value = state.lang; gate.hidden = true; document.body.classList.remove('gate-open');
+        await setLang(b.dataset.lang); if (sel) sel.value = state.lang; gate.classList.add('leaving'); document.body.classList.remove('gate-open'); document.body.classList.add('atm-reveal'); setTimeout(() => { gate.hidden = true; gate.classList.remove('leaving'); }, 650); setTimeout(() => document.body.classList.remove('atm-reveal'), 3200);
       }));
       if (!gate.hidden) document.body.classList.add('gate-open');
     }

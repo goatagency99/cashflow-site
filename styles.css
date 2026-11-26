@@ -144,3 +144,235 @@ body,.nav-cta,.nav-cta span,.button span{font-variant-emoji:text}
 
 .rp-more{margin-top:14px;border-top:1px solid #dedcd0}.rp-more>summary{cursor:pointer;list-style:none;padding:12px 0;font:600 13px Manrope,sans-serif;color:#f14624}.rp-more>summary::-webkit-details-marker{display:none}.rp-more>summary::after{content:" +"}.rp-more[open]>summary::after{content:" −"}
 @media(max-width:680px){.rp-head{padding:24px 16px}.rp-bars{display:none}.rp-meta{grid-template-columns:1fr 1fr;gap:10px}}
+
+/* răspunsuri directe în raport */
+.rp-answer{margin-top:26px;border:2px solid #181815;background:#fffdf5}
+.rp-answer-head{padding:18px 20px;border-bottom:2px solid #181815;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.rp-answer-head p{margin:0;flex:1 1 260px;font:500 15px/1.5 Manrope,sans-serif;color:#1d1d18}
+.rp-verdict{font:700 12px 'DM Mono',monospace;letter-spacing:1px;text-transform:uppercase;padding:8px 12px;background:#d8ff75;color:#171713;border:2px solid #181815}
+.rp-answer-step .rp-verdict{background:#ffd98a}.rp-answer-adjust .rp-verdict{background:#ffb4a3}
+.rp-answer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.rp-qa-card{padding:16px 20px;border-right:1px solid #d9d6c6;border-bottom:1px solid #d9d6c6}
+.rp-qa-card:nth-child(2n){border-right:0}
+.rp-qa-card h6{margin:0 0 6px;font:700 10px 'DM Mono',monospace;letter-spacing:1px;text-transform:uppercase;color:#6a6a5e}
+.rp-qa-card p{margin:0;font:400 14px/1.55 Manrope,sans-serif;color:#1d1d18}
+.rp-qa-card ul{margin:0;padding-left:18px}
+@media(max-width:680px){.rp-answer-grid{grid-template-columns:1fr}.rp-qa-card{border-right:0}}
+
+/* selectorul de limbă: sticlă peste site, ca intro-ul să curgă în pagină */
+.lang-gate{background:radial-gradient(ellipse at 70% 0%,rgba(77,93,64,.3),transparent 50%),rgba(16,16,15,.55);-webkit-backdrop-filter:blur(18px) saturate(1.1);backdrop-filter:blur(18px) saturate(1.1);transition:opacity .6s ease,backdrop-filter .6s ease}
+.lang-gate.leaving{opacity:0;pointer-events:none;-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}
+
+/* casete prețuri: cadru burgundy */
+.price-card{border-color:#8a1f2e}
+.price-card.featured{border-color:#b52a3c;box-shadow:0 0 0 1px rgba(181,42,60,.35)}
+.price-card li{border-bottom-color:#3a2428}.price-card ul{border-top-color:#4a2a30}
+
+/* burgundy pe tot site-ul: cadre și linii ale casetelor întunecate */
+:root{--line:#5e1f2b}
+.idea-card,.price-card{border-color:#8a1f2e}
+.price-card.featured{border-color:#b52a3c}
+.closing-mark{border-color:#8a1f2e}
+.nav-cta,.lang-select{border-color:#8a1f2e}
+.lang-gate-grid button{border-color:#5e1f2b}
+
+/* secțiunea Prețuri: fundal burgundy pe toată lățimea */
+.pricing{background:#5a1422;box-shadow:0 0 0 100vmax #5a1422;clip-path:inset(0 -100vmax);border-top-color:#5a1422}
+.pricing-heading>p,.pricing-footnote{color:#e3c9ce}
+.pricing .eyebrow{color:#f0d9dd}
+.pricing-heading h2 em{color:#e8b9c1}
+.price-card{border-color:#a02a3d}
+.price-card.featured{border-color:#e0566b;box-shadow:0 0 0 1px rgba(224,86,107,.4)}
+
+/* luminozitate: lumini difuze în mai multe locuri */
+.hero,.how,.example,.about,.faq-section,.closing{position:relative;isolation:isolate}
+.hero:before,.how:before,.example:before,.about:before,.faq-section:before,.closing:before{content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(40px)}
+.hero:before{width:720px;height:720px;right:-160px;top:-60px;background:radial-gradient(circle,rgba(216,255,117,.16),rgba(216,255,117,0) 65%)}
+.hero:after{content:"";position:absolute;z-index:-1;pointer-events:none;width:560px;height:560px;left:-180px;bottom:-120px;border-radius:50%;background:radial-gradient(circle,rgba(176,38,60,.28),rgba(176,38,60,0) 68%);filter:blur(40px)}
+.how:before{width:640px;height:420px;left:50%;top:-40px;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(241,70,36,.14),rgba(241,70,36,0) 70%)}
+.example:before{width:700px;height:500px;right:-120px;top:20px;background:radial-gradient(circle,rgba(176,38,60,.24),rgba(176,38,60,0) 68%)}
+.about:before{width:620px;height:460px;left:-140px;top:10%;background:radial-gradient(circle,rgba(216,255,117,.11),rgba(216,255,117,0) 66%)}
+.faq-section:before{width:600px;height:420px;right:-100px;top:0;background:radial-gradient(circle,rgba(241,70,36,.12),rgba(241,70,36,0) 68%)}
+.closing:before{width:900px;height:520px;left:50%;top:50%;transform:translate(-50%,-50%);background:radial-gradient(ellipse,rgba(224,86,107,.22),rgba(224,86,107,0) 68%)}
+.pricing:before{content:"";position:absolute;z-index:0;pointer-events:none;left:50%;top:38%;width:900px;height:520px;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(255,150,170,.16),rgba(255,150,170,0) 68%);filter:blur(30px)}
+.pricing>*{position:relative;z-index:1}
+.price-card.featured{box-shadow:0 0 0 1px rgba(224,86,107,.4),0 0 46px rgba(224,86,107,.35),0 18px 60px rgba(0,0,0,.35)}
+.price-card,.idea-card{transition:box-shadow .35s ease,border-color .35s ease,transform .35s ease}
+.price-card:hover,.idea-card:hover{box-shadow:0 0 34px rgba(224,86,107,.3);border-color:#e0566b}
+.button{transition:box-shadow .3s ease}
+.button:hover{box-shadow:0 0 26px rgba(216,255,117,.45)}
+.button-light{box-shadow:0 0 22px rgba(255,253,245,.18)}
+.hero h1 em,.pricing-heading h2 em{text-shadow:0 0 28px rgba(255,200,210,.35)}
+.hero-art{box-shadow:0 0 70px rgba(216,255,117,.16),0 0 120px rgba(176,38,60,.2)}
+.eyebrow-dot{box-shadow:0 0 12px var(--accent)}
+.wordmark-main i{text-shadow:0 0 14px var(--accent)}
+@media(max-width:680px){.hero:before,.how:before,.example:before,.about:before,.faq-section:before,.closing:before,.hero:after{max-width:100vw}}
+html,body{overflow-x:clip}
+
+/* tranziție burgundy → secțiunea următoare */
+.pricing:after{content:"";position:absolute;z-index:0;pointer-events:none;left:-100vmax;width:calc(100% + 200vmax);bottom:0;height:180px;background:linear-gradient(180deg,rgba(16,16,15,0) 0,rgba(16,16,15,.55) 100%)}
+.pricing{border-bottom:2px solid #ff8da1;margin-bottom:0}
+.pricing{filter:drop-shadow(0 6px 22px rgba(255,141,161,.45))}
+.how{padding-top:110px}
+.how:after{content:"";position:absolute;z-index:-1;pointer-events:none;left:50%;top:0;width:min(1100px,100%);height:2px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,rgba(216,255,117,.8),transparent);box-shadow:0 0 30px 6px rgba(216,255,117,.18)}
+.pricing{border-bottom:0;filter:none}
+.pricing:after{border-bottom:2px solid #ff8da1;height:200px;background:linear-gradient(180deg,rgba(16,16,15,0) 0,rgba(16,16,15,.6) 100%)}
+.how:before{top:-60px;background:radial-gradient(ellipse,rgba(255,141,161,.2),rgba(255,141,161,0) 70%)}
+
+/* burgundy care curge în secțiunea următoare, amestecat cu roșu */
+.pricing:after{display:none}
+.how:after{display:none}
+.how:before{left:-100vmax;right:auto;top:0;width:calc(100% + 200vmax);height:620px;transform:none;border-radius:0;filter:none;z-index:-1;
+background:radial-gradient(ellipse 60% 70% at 50% 0,rgba(241,70,36,.38),rgba(241,70,36,0) 70%),radial-gradient(ellipse 45% 60% at 18% 0,rgba(224,86,107,.35),rgba(224,86,107,0) 70%),linear-gradient(180deg,#5a1422 0,rgba(90,20,34,.7) 30%,rgba(90,20,34,.25) 65%,rgba(90,20,34,0) 100%)}
+.how{border-top-color:#5a1422}
+.how:before{background:radial-gradient(ellipse 55% 45% at 50% 26%,rgba(214,52,40,.34),rgba(214,52,40,0) 72%),radial-gradient(ellipse 40% 40% at 16% 20%,rgba(176,38,60,.3),rgba(176,38,60,0) 72%),linear-gradient(180deg,#5a1422 0,rgba(90,20,34,.78) 28%,rgba(90,20,34,.3) 62%,rgba(90,20,34,0) 100%)}
+.how:before{top:-3px;height:623px}
+
+/* pachete: simple, clare, evidențiate */
+.pk-choose{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:44px}
+.pk-choose span{font:700 11px 'DM Mono',monospace;letter-spacing:1.4px;text-transform:uppercase;color:#f0d9dd;margin-right:6px}
+.pk-choose button{font:600 14px Manrope,sans-serif;padding:12px 20px;background:rgba(16,16,15,.5);color:#fff;border:1.5px solid #e0566b;cursor:pointer;transition:background .25s,box-shadow .25s,transform .25s}
+.pk-choose button:hover,.pk-choose button.on{background:#e0566b;box-shadow:0 0 26px rgba(224,86,107,.55);transform:translateY(-2px)}
+.pricing-grid{margin-top:22px}
+.price-card{min-height:auto;padding:30px 28px 28px}
+.price-card .price strong{font-size:clamp(60px,6vw,80px)}
+.price-card h3{font-size:22px;margin:18px 0 10px}
+.plan-for{margin:0 0 18px;font:600 16px/1.4 Manrope,sans-serif;color:#d8ff75}
+.price-card.featured .plan-for{color:#ffb3c0}
+.price-card ul{margin-bottom:24px}
+.price-card li{font-size:14px;line-height:1.45;padding:12px 0 12px 22px;color:#e8e7de}
+.price-card .button{padding-block:18px;font-size:12px}
+.rec-tag{display:none;position:absolute;left:-1px;top:-1px;background:#ff8da1;color:#2a0a12;font:700 11px 'DM Mono',monospace;letter-spacing:1px;text-transform:uppercase;padding:8px 14px}
+.price-card.rec{box-shadow:0 0 0 2px #ff8da1,0 0 50px rgba(255,141,161,.5);transform:translateY(-12px)}
+.price-card.rec .rec-tag{display:block}
+.price-card.featured.rec .popular-tag{display:none}
+.popular-tag{font-size:12px;padding:10px 16px}
+@media(max-width:680px){.price-card.rec{transform:none}}
+
+/* lista de beneficii: text mai mic, mai multe puncte */
+.price-card li{font-size:12px;line-height:1.4;padding:8px 0 8px 18px}
+.price-card li:before{font-size:13px}
+.price-card ul{margin-bottom:20px}
+
+.price-once{display:inline-block;margin:4px 0 0;padding:7px 12px;background:#d8ff75;color:#171713;font:700 11px 'DM Mono',monospace;letter-spacing:1px;text-transform:uppercase}
+.price-card.featured .price-once{background:#ff8da1;color:#2a0a12}
+.price-once{align-self:flex-start}
+
+.pricing-once{margin:34px 0 0;text-align:center;font:500 18px/1.5 Manrope,sans-serif;color:#f1e3e6}
+.pricing-once strong{display:inline-block;margin-right:6px;padding:8px 16px;background:#d8ff75;color:#171713;font-weight:800;box-shadow:0 0 28px rgba(216,255,117,.35)}
+@media(max-width:680px){.pricing-once{font-size:15px}.pricing-once strong{display:block;margin:0 0 10px}}
+
+/* titlu mare sus de tot */
+.mega{position:relative;isolation:isolate;padding-top:46px;padding-bottom:6px;text-align:center;overflow:visible}
+.mega:before{content:"";position:absolute;z-index:-1;left:50%;top:55%;width:min(1100px,110%);height:420px;transform:translate(-50%,-50%);background:radial-gradient(ellipse,rgba(216,255,117,.2),rgba(176,38,60,.2) 45%,rgba(176,38,60,0) 70%);filter:blur(36px);pointer-events:none}
+.mega-kicker{display:inline-flex;align-items:center;gap:12px;font:700 clamp(12px,1.3vw,16px) 'DM Mono',monospace;letter-spacing:.5em;text-transform:uppercase;color:#d8ff75;margin-bottom:6px}
+.mega-kicker span{width:46px;height:2px;background:linear-gradient(90deg,transparent,#d8ff75)}
+.mega-word{margin:0;font:800 clamp(72px,19.5vw,300px)/.9 Manrope,sans-serif;letter-spacing:-.065em;color:#fffdf5;text-shadow:0 0 60px rgba(216,255,117,.28),0 0 140px rgba(176,38,60,.45);background:linear-gradient(180deg,#ffffff 20%,#d8ff75 120%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap}
+.mega-word i{font-style:normal;-webkit-text-fill-color:#e0566b;color:#e0566b;text-shadow:0 0 40px rgba(224,86,107,.7)}
+body.atm-reveal .mega-word{animation:atm-rise 1.1s .5s cubic-bezier(.2,.7,.2,1) both}
+
+/* titlu mare: Make it big. Make big CashFlow. */
+.mega{padding-top:40px;padding-bottom:10px;text-align:left}
+.mega-word{display:flex;flex-direction:column;gap:.04em;line-height:.92;white-space:normal}
+.mega-l1{display:block;font-size:clamp(52px,15vw,230px)}
+.mega-l2{display:block;font-size:clamp(34px,10vw,150px);letter-spacing:-.05em}
+.mega-l2 b{font-weight:800;background:linear-gradient(180deg,#ff9fb0 10%,#e0566b 110%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;filter:drop-shadow(0 0 28px rgba(224,86,107,.55))}
+.mega-l2 i{-webkit-text-fill-color:#d8ff75;color:#d8ff75;text-shadow:0 0 36px rgba(216,255,117,.7)}
+.mega-word i{font-style:normal}
+.mega-l1,.mega-l2{padding-bottom:.14em;margin-bottom:-.08em}
+
+/* tot textul centrat pe mijloc + logo lângă CashFlow */
+.mega{text-align:center}
+.mega-word{align-items:center}
+.mega-l2{display:flex;align-items:center;justify-content:center;gap:.12em;font-size:clamp(26px,7.4vw,108px);white-space:nowrap}
+.mega-logo{height:.82em;width:auto;max-width:none;filter:drop-shadow(0 0 22px rgba(224,86,107,.55));margin-left:.1em}
+.mega-l1{text-align:center}
+.eyebrow{justify-content:center}
+.hero{grid-template-columns:1fr;justify-items:center;text-align:center;min-height:0;gap:44px}
+.hero-copy{max-width:860px;margin-inline:auto}
+.hero-actions,.hero-signoff{justify-content:center;flex-wrap:wrap}
+.hero-art{width:min(760px,100%);margin-inline:auto}
+.hero-bottomline{justify-content:center;text-align:center;gap:24px;flex-wrap:wrap}
+.section-heading{flex-direction:column;align-items:center;text-align:center;gap:22px}
+.section-heading>p,.pricing-heading>p,.how-heading>p{margin-inline:auto;max-width:640px;text-align:center}
+.pk-choose{justify-content:center}
+.price-card .price,.price-card h3,.price-card .plan-for,.price-card-top{text-align:center;justify-content:center}
+.price-card .price{display:flex;justify-content:center}
+.price-card-top{justify-content:space-between}
+.price-card .price-once{align-self:center}
+.how,.how *{text-align:center}
+.how .eyebrow{justify-content:center}
+.questionnaire-section .section-copy,.questionnaire-section .q-intro{text-align:center}
+.example h2,.example p,.example .eyebrow,.example-note{text-align:center}
+.idea-card{text-align:center}
+.idea-card .idea-letter{margin-inline:auto}
+.about,.about h2,.about .eyebrow{text-align:center}
+.about-cols{margin-inline:auto;text-align:center}
+.faq-section{grid-template-columns:1fr;text-align:center;gap:40px}
+.faq-title{text-align:center}
+.faq-title .eyebrow{justify-content:center}
+.faq-list{text-align:left;max-width:860px;width:100%;margin-inline:auto}
+.closing{flex-direction:column;justify-content:center;text-align:center;gap:26px}
+.closing>div{text-align:center}
+.footer-top,.footer-legal,.footer-bottom{text-align:center;justify-items:center;justify-content:center}
+.footer-top{grid-template-columns:1fr;gap:20px}
+.footer-top .wordmark{align-items:center}
+.footer-bottom{flex-direction:column;align-items:center;gap:10px}
+.legal-section,.legal-section h2{text-align:center}
+.pricing-footnote{text-align:center}
+.mega-l2 i{display:none}
+.mega-logo{margin-left:.06em}
+.example-top{flex-direction:column;align-items:center;text-align:center;display:flex;gap:20px}
+.example-top>div,.example-copy{text-align:center;align-items:center}
+.example-copy{display:flex;flex-direction:column;max-width:600px;margin-inline:auto}
+.example-caveat{text-align:center}
+/* logo wordmark în titlu */
+.mega-l2{line-height:1.22;padding-bottom:.26em;margin-bottom:-.12em;overflow:visible}
+.mega-word{padding-bottom:.12em}
+.mega-brand{font-family:Manrope,sans-serif;font-weight:800;letter-spacing:-.07em;color:#fffdf5;-webkit-text-fill-color:#fffdf5;display:inline-block;line-height:1.1;text-shadow:0 0 28px rgba(255,255,255,.25);filter:none}
+.mega-brand span{font-weight:500;-webkit-text-fill-color:#fffdf5}
+.mega-brand .mb-dot{font-style:normal;color:#f14624;-webkit-text-fill-color:#f14624;text-shadow:0 0 .3em #f14624;margin-left:.02em}
+
+/* acord GDPR */
+.gdpr-open{overflow:hidden}
+.gdpr-modal{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:18px;background:rgba(10,6,8,.78);backdrop-filter:blur(6px)}
+.gdpr-box{width:min(560px,100%);max-height:calc(100vh - 36px);overflow:auto;background:#1a0f13;border:1px solid #a02a3d;box-shadow:0 0 60px rgba(160,42,61,.35);padding:28px 28px 24px;color:var(--text);text-align:left}
+.gdpr-eyebrow{font:10px 'DM Mono',monospace;letter-spacing:1.8px;text-transform:uppercase;color:#e0566b;margin:0 0 10px}
+.gdpr-box h3{font:500 24px/1.2 Manrope,sans-serif;letter-spacing:-.03em;margin:0 0 14px;color:#fffdf5}
+.gdpr-text p,.gdpr-text li{font-size:12px;line-height:1.7;color:#cfcfc4}
+.gdpr-text ul{margin:8px 0 0;padding-left:18px}
+.gdpr-check{margin-top:18px;padding-top:16px;border-top:1px solid #3a2229;color:#fffdf5;font-size:12px}
+.gdpr-check input{accent-color:#e0566b}
+.gdpr-actions{display:flex;gap:12px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.gdpr-actions .button[disabled]{opacity:.4;cursor:not-allowed;transform:none}
+@media(max-width:480px){.gdpr-box{padding:22px 18px}.gdpr-actions .button{flex:1;justify-content:center}}
+
+/* afacere existentă (Elite) */
+.biz-block{border:1px solid #a02a3d;background:rgba(160,42,61,.08);padding:16px;display:flex;flex-direction:column;gap:14px}
+.biz-block[hidden]{display:none}
+.biz-head{display:flex;flex-direction:column;gap:2px}.biz-head strong{font-size:13px;color:#4a1a22}.biz-head small{font-size:10px;color:#6a6a60}
+.biz-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 14px}
+@media(max-width:680px){.biz-grid{grid-template-columns:1fr}}
+.biz-id{margin-bottom:10px}
+.report-result .rp-bullets a{color:#a02a3d;text-underline-offset:3px}
+.report-result .rp-bullets a:hover{color:#f14624}
+
+/* luni afacere + grafic + marketing */
+.biz-months-wrap{display:flex;flex-direction:column;gap:8px;overflow-x:auto}
+.biz-sub{margin:0;font-size:11px;color:#4a1a22}.biz-sub small{color:#6a6a60}
+.biz-months{display:grid;grid-template-columns:78px repeat(6,minmax(70px,1fr));gap:6px;align-items:center;min-width:560px}
+.biz-months b{font:600 9px 'DM Mono',monospace;letter-spacing:.6px;text-transform:uppercase;color:#6a6a60;text-align:center}
+.biz-months .bm-l{font-size:10px;font-weight:600;color:#33332c}
+.biz-months input{width:100%;height:36px;padding:0 8px;border:1px solid #d2d1c6;background:#ecebe2;font:12px 'DM Sans',sans-serif;color:#23231e;border-radius:0}
+.biz-chart{margin:12px 0 6px}.biz-chart svg{width:100%;height:auto;background:#fbfaf3;border:1px solid #d8d7cc}
+.biz-chart figcaption{display:flex;gap:16px;flex-wrap:wrap;font-size:10px;color:#4a4a42;margin-top:6px}
+.biz-chart figcaption i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px}
+.biz-chart figcaption i.ln{width:16px;height:0;border-top:2px dashed #161613;background:none}
+.biz-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}
+.biz-kpi{border:1px solid #d3d2c8;padding:10px 12px;background:#fbfaf3}.biz-kpi span{display:block;font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:#6a6a60}.biz-kpi strong{font:600 18px Manrope,sans-serif;color:#161613}
+.biz-kpi.good strong{color:#1f6a3b}.biz-kpi.bad strong{color:#a02a3d}
+.mkt-pillars{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))!important}
+.mkt-pillar{border:1px solid #d3d2c8;background:#fbfaf3;padding:16px}.mkt-pillar h6{font:600 15px Manrope,sans-serif;margin:6px 0 4px}.mkt-pillar p{font-size:11px;margin:0 0 8px;color:#55554c}
+.mkt-n{font:10px 'DM Mono',monospace;color:#a02a3d;letter-spacing:1px}
+.rp-note{border-left:3px solid #a02a3d;background:#f3efe6;padding:12px 14px;font-size:12px;margin:12px 0}
+.rp-table-wrap+.rp-bullets{margin-top:14px}

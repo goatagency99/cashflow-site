@@ -27,6 +27,30 @@
   $$('.choose-plan').forEach(link => link.addEventListener('click', () => {
     packageSelect.value = link.dataset.choose;
   }));
+
+  // Secțiunea „afacere existentă” (doar Elite): CUI + nume.
+  const bizBlock = $('#biz-block'), bizCui = $('#biz-cui'), bizName = $('#biz-name'), bizHint = $('#biz-cui-hint');
+  const cuiDigits = (v) => String(v || '').toUpperCase().replace(/^RO/, '').replace(/\D/g, '');
+  const cuiValid = (v) => {
+    const d = cuiDigits(v); if (d.length < 2 || d.length > 10) return false;
+    const key = [7, 5, 3, 2, 1, 7, 5, 3, 2], body = d.slice(0, -1).padStart(9, '0');
+    let sum = 0; for (let i = 0; i < 9; i++) sum += Number(body[i]) * key[i];
+    let c = (sum * 10) % 11; if (c === 10) c = 0; return c === Number(d.slice(-1));
+  };
+  function syncBiz() {
+    const on = packageSelect.value === 'elite'; bizBlock.hidden = !on;
+    if (!on) { bizCui.setCustomValidity(''); return; }
+    const v = bizCui.value.trim();
+    if (!v) { bizCui.setCustomValidity(''); bizHint.textContent = ''; }
+    else if (!cuiValid(v)) { const m = TR('CUI invalid. Verifică cifrele (ex. RO12345678).'); bizCui.setCustomValidity(m); bizHint.textContent = m; }
+    else { bizCui.setCustomValidity(''); bizHint.textContent = TR('CUI valid.'); }
+    bizName.setCustomValidity(v && !bizName.value.trim() ? TR('Completează și numele afacerii.') : '');
+  }
+  packageSelect.addEventListener('change', syncBiz);
+  $$('.choose-plan').forEach(l => l.addEventListener('click', () => setTimeout(syncBiz, 0)));
+  bizCui.addEventListener('input', syncBiz); bizName.addEventListener('input', syncBiz);
+  syncBiz();
+  { const ml = (function () { const out = [], d = new Date(); for (let k = 6; k >= 1; k--) out.push(new Date(d.getFullYear(), d.getMonth() - k, 1).toLocaleDateString('ro-RO', { month: 'short', year: '2-digit' })); return out; })(); $$('#biz-months b').forEach((b, i) => { b.textContent = ml[i]; }); }
   $$('.price-card').forEach(card => card.addEventListener('click', e => {
     if (e.target.closest('a')) return;
     $$('.price-card').forEach(x => x.classList.remove('selected'));
@@ -256,6 +280,7 @@
   };
   const bar = (label, v) => `<div class="rp-bar"><span>${e(label)}</span><i><b style="width:${Math.round(v)}%"></b></i><em>${Math.round(v)}</em></div>`;
   const fact = (label, value) => `<div class="rp-fact"><dt>${e(label)}</dt><dd>${value}</dd></div>`;
+  const markOpen = (html) => html.replace('<section class="rp-sec"', '<section class="rp-sec" data-open="1"');
   const section = (title, kicker, body, tagKind) => `<section class="rp-sec"><div class="rp-sec-head"><div><span class="rp-kicker">${e(kicker)}</span><h4>${e(title)}</h4></div>${tagKind ? tag(tagKind) : ''}</div>${body}</section>`;
 
   function refCode(profile, ctx) {
@@ -453,6 +478,7 @@
 
   /* ---------- Blueprint, juridic, cash-flow, riscuri, roadmap ---------- */
   const fill2 = (t, ctx) => String(t).replace(/\{c\}/g, ctx.name).replace(/\{county\}/g, ctx.county);
+  const unitBase = (u) => String(u).replace(/\s*(pe lună|per month|al mese|par mois|pro Monat|al mes)$/i, '');
   const unitPM = (u) => (/pe lună|per month|al mese|par mois|pro Monat|al mes/i.test(u) ? u : u + TR(' pe lună'));
   const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const mths = (w) => { const m = w / 4.33; return m < 1 ? TT`${Math.max(1, Math.round(w))} săpt.` : TT`${m < 10 ? m.toFixed(1).replace('.0', '').replace('.', ',') : Math.round(m)} luni`; };
@@ -1014,6 +1040,222 @@
       <p class="report-warning">${TR('Cifrele din raport sunt estimări orientative. Raportul nu constituie consultanță financiară, juridică sau fiscală și nu garantează profit.')}</p>`);
   }
 
+  /* ---------- Răspunsuri directe, în funcție de profil ---------- */
+  function renderAnswer(chosen, ctx, p, profile) {
+    const top = chosen[0], idea = top.idea, ec = economics(idea, ctx, p), s = top.s;
+    const mid = (ec.capex[0] + ec.capex[1]) / 2;
+    const ceil = p.budget[1] >= 20000000 ? p.budget[0] * 1.5 : p.budget[1];
+    const load = ec.realist.load, maxNet = ec.capacity * ec.realist.nu - ec.fixed;
+    const hrsNeeded = idea.maxU ? null : Math.ceil(ec.realist.units / 4.33 * idea.hpu);
+    const unitN = Math.ceil(ec.realist.units);
+    const fits = ec.capex[1] <= ceil ? 'ok' : ec.capex[0] <= ceil ? 'part' : 'no';
+    const verdictKey = (load <= 0.8 && fits === 'ok') ? 'go' : (load <= 1.25 && fits !== 'no') ? 'step' : 'adjust';
+    const head = {
+      go: [TR('Pornește'), TR('Profilul tău se potrivește cu direcția aleasă, iar cifrele încap în bugetul și timpul declarat.')],
+      step: [TR('Pornește etapizat'), TR('Direcția merită, dar începe mic: bugetul sau timpul sunt la limită pentru obiectivul tău.')],
+      adjust: [TR('Ajustează înainte să investești'), TR('Pentru obiectivul și resursele declarate, cifrele nu se închid încă. Mai jos vezi ce poți schimba.')]
+    }[verdictKey];
+    const cards = [];
+    // 1. Ce să faci
+    const why = whyLines(idea, ctx)[0];
+    const exp = ['Pentru un început fără experiență, direcția are un test simplu de făcut fără investiție mare.', 'Experiența ta din domeniu este un avantaj: poți cere un preț mai bun de la început.', 'Faptul că ai mai avut o afacere te ajută la partea de prețuri, clienți și cash-flow.'][Math.min(2, p.skill === 1 ? 1 : p.skill === 0 ? 0 : 2)];
+    cards.push([TR('Ce să faci'), TT`<strong>${e(idea.t)}</strong> în ${e(ctx.name)}. ${e(why)} ${e(TR(exp))}`]);
+    // 2. Cât costă
+    const costTxt = fits === 'ok'
+      ? TT`Investiția inițială este de ${range(ec.capex[0], ec.capex[1])} și încape în bugetul tău (${e(TR(profile.budget))}). Poți păstra aproximativ ${money(Math.max(0, ceil - mid))} ca rezervă.`
+      : fits === 'part'
+        ? TT`Investiția este de ${range(ec.capex[0], ec.capex[1])}. Partea de jos a intervalului încape în buget, partea de sus nu. Pornește cu varianta minimă (${money(ec.capex[0])}) și adaugă echipament sau stoc doar după primii clienți plătitori.`
+        : TT`Investiția de ${range(ec.capex[0], ec.capex[1])} depășește bugetul declarat (${e(TR(profile.budget))}). Alege o direcție mai ieftină din cele de mai jos sau mărește bugetul.`;
+    cards.push([TR('Cât costă'), costTxt]);
+    // 3. Ce poți câștiga
+    let earn;
+    if (!Number.isFinite(ec.realist.units)) earn = TR('La prețurile estimate, marja nu acoperă costurile fixe. Crește prețul sau reduce costurile înainte de lansare.');
+    else if (load <= 1) earn = TT`Pentru ${money(ec.refGoal)} net pe lună ai nevoie de aproximativ ${ron(unitN)} × „${e(unitBase(idea.unit))}” pe lună, adică ${Math.round(load * 100)}% din ce poți face la orele declarate.${hrsNeeded ? TT` Asta înseamnă cam ${hrsNeeded} ore pe săptămână.` : ''}`;
+    else earn = TT`Pentru ${money(ec.refGoal)} net pe lună ar trebui ${ron(unitN)} × „${e(unitBase(idea.unit))}” pe lună, mai mult decât poți face la orele declarate (${Math.round(load * 100)}% din capacitate). Realist, la timpul tău ajungi la aproximativ ${money(Math.max(0, maxNet * 0.6))} net pe lună; pentru ținta completă ai nevoie de ${hrsNeeded ? 'aproximativ ' + hrsNeeded + ' ore pe săptămână' : 'mai multă capacitate'} sau de un ajutor.`;
+    cards.push([TR('Ce poți câștiga realist'), earn]);
+    // 4. Primul pas
+    const step = p.risk === 0 ? TR('Testează fără să cheltui: caută 3 clienți care plătesc un avans sau o precomandă.') : p.risk === 2 ? TR('Fă un pilot scurt cu preț real, apoi mărește investiția în pași.') : TR('Fă un test controlat de 30 de zile cu 3–5 clienți plătitori.');
+    cards.push([TR('Primul pas, săptămâna aceasta'), TT`${e(cap1(idea.test))}. ${e(step)}`]);
+    // 5. Atenție la
+    const subs = ['local', 'capital', 'time', 'profile'];
+    const worst = subs.reduce((a, b) => s[b] < s[a] ? b : a);
+    const warnWeak = {
+      local: TR('Cererea locală este slabă pentru această direcție: validează cu 10 clienți înainte să investești.'),
+      capital: TR('Bugetul este punctul sensibil: etapizează cheltuielile și păstrează o rezervă de 2–3 luni de costuri fixe.'),
+      time: TR('Timpul este punctul sensibil: nu începe cu mai mult volum decât poți livra la calitate bună.'),
+      profile: TR('Potrivirea cu experiența și riscul este mai slabă: începe cu un colaborator sau cu un client-pilot care te ghidează.')
+    }[worst];
+    const warnOk = {
+      local: TR('Cererea locală este acceptabilă, dar cel mai puțin sigură dintre factori: confirm-o cu 10 conversații înainte de investiția principală.'),
+      capital: TR('Nu ai probleme majore; păstrează totuși o rezervă de 2–3 luni de costuri fixe.'),
+      time: TR('Nu ai probleme majore; ține evidența orelor reale în prima lună și ajustează volumul.'),
+      profile: TR('Nu ai probleme majore; un client-pilot te ajută să-ți confirmi prețul și oferta.')
+    }[worst];
+    const warn = s[worst] < 60 ? warnWeak : warnOk;
+    cards.push([TR('Atenție la'), TT`${e(idea.riskText.charAt(0).toUpperCase() + idea.riskText.slice(1))}. ${e(warn)}`]);
+    // 6. Alternative, fiecare cu rolul ei
+    const roles = [];
+    const mids = chosen.map(x => { const c = economics(x.idea, ctx, p).capex; return (c[0] + c[1]) / 2; });
+    const cheapest = mids.indexOf(Math.min(...mids));
+    const bigger = chosen.reduce((bi, x, i) => (x.idea.scale > chosen[bi].idea.scale ? i : bi), 0);
+    chosen.slice(1).forEach((x, k) => {
+      const i = k + 1; let role;
+      if (i === cheapest && i !== 0) role = TR('cea mai ieftină de pornit');
+      else if (i === bigger && i !== 0) role = TR('cu cel mai mare potențial de creștere');
+      else role = x.s.local >= chosen[0].s.local ? TR('cu cererea locală cea mai bună') : TR('o variantă mai sigură');
+      roles.push(TT`<li><strong>${e(x.idea.t)}</strong> — ${e(role)} (potrivire ${Math.round(x.s.total)}/100, ${range(...economics(x.idea, ctx, p).capex)}).</li>`);
+    });
+    cards.push([TR('Dacă vrei alternativă'), `<ul class="rp-bullets">${roles.join('')}</ul>`]);
+    return `<div class="rp-answer rp-answer-${verdictKey}"><div class="rp-answer-head"><span class="rp-verdict">${e(head[0])}</span><p>${e(head[1])}</p></div><div class="rp-answer-grid">${cards.map(([q, a]) => `<div class="rp-qa-card"><h6>${e(q)}</h6><p>${a}</p></div>`).join('')}</div></div>`;
+  }
+
+
+  // Afacere existentă (Elite): încasări reale, grafic, diagnostic și plan de îmbunătățire.
+  function bizSeries(profile) {
+    const rows = [];
+    for (let i = 1; i <= 6; i++) {
+      const r = profile['bizRev' + i], c = profile['bizCost' + i];
+      const hasR = r !== undefined && r !== '' && !isNaN(Number(r)), hasC = c !== undefined && c !== '' && !isNaN(Number(c));
+      if (hasR || hasC) rows.push({ i, rev: hasR ? Number(r) : 0, cost: hasC ? Number(c) : 0 });
+    }
+    return rows;
+  }
+  function monthLabels(n) {
+    const out = [], d = new Date(); d.setDate(1);
+    for (let k = n; k >= 1; k--) { const x = new Date(d.getFullYear(), d.getMonth() - k, 1); out.push(x.toLocaleDateString((window.CF_I18N && CF_I18N.locale) || 'ro-RO', { month: 'short' })); }
+    return out;
+  }
+  function bizChart(rows, labels) {
+    const W = 640, H = 300, L = 54, R = 14, T = 22, B = 44, iw = W - L - R, ih = H - T - B;
+    const vals = rows.flatMap(r => [r.rev, r.cost, r.rev - r.cost]);
+    let mx = Math.max(1, ...vals), mn = Math.min(0, ...vals);
+    const raw = (mx - mn) / 4 || 1, pw = Math.pow(10, Math.floor(Math.log10(raw))), nf = raw / pw, stp = (nf <= 1 ? 1 : nf <= 2 ? 2 : nf <= 2.5 ? 2.5 : nf <= 5 ? 5 : 10) * pw;
+    mx = Math.ceil(mx / stp) * stp; mn = Math.floor(mn / stp) * stp; if (mn < 0) mn -= stp * 0.35; const span = mx - mn || 1;
+    const y = v => T + ih - ((v - mn) / span) * ih, y0 = y(0);
+    const step = iw / rows.length, bw = Math.min(26, step / 3);
+    const nice = v => { const a = Math.abs(v), t = a >= 1000 ? Math.round(a / 100) / 10 + 'k' : String(Math.round(a)); return (v < 0 ? '−' : '') + t; };
+    let g = '';
+    for (let v = Math.ceil(mn / stp) * stp; v <= mx + 1e-9; v += stp) { const yy = y(v); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#d5d3c6" stroke-width="1"/><text x="${L - 8}" y="${yy + 3}" text-anchor="end" font-size="10" fill="#6a6a60">${nice(v)}</text>`; }
+    g += `<line x1="${L}" x2="${W - R}" y1="${y0}" y2="${y0}" stroke="#25251e" stroke-width="1.2"/>`;
+    let bars = '', pts = [];
+    rows.forEach((r, k) => {
+      const cx = L + step * k + step / 2, res = r.rev - r.cost;
+      bars += `<rect x="${cx - bw - 1}" y="${Math.min(y(r.rev), y0)}" width="${bw}" height="${Math.abs(y0 - y(r.rev))}" fill="#3d8f5a"><title>${e(TR('Încasări'))}: ${r.rev}</title></rect>`;
+      bars += `<rect x="${cx + 1}" y="${Math.min(y(r.cost), y0)}" width="${bw}" height="${Math.abs(y0 - y(r.cost))}" fill="#a02a3d"><title>${e(TR('Cheltuieli'))}: ${r.cost}</title></rect>`;
+      pts.push([cx, y(res)]);
+      bars += `<text x="${cx}" y="${H - B + 16}" text-anchor="middle" font-size="10" fill="#4a4a42">${e(labels[r.i - 1] || ('L' + r.i))}</text>`;
+      bars += `<text x="${cx}" y="${y(res) + (res >= 0 ? -8 : 15)}" text-anchor="middle" font-size="10" font-weight="700" stroke="#fbfaf3" stroke-width="3" paint-order="stroke" fill="${res >= 0 ? '#1f6a3b' : '#a02a3d'}">${res > 0 ? '+' : ''}${nice(res)}</text>`;
+    });
+    const line = pts.length > 1 ? `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#161613" stroke-width="2" stroke-dasharray="5 3"/>` : '';
+    const dots = pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#161613"/>`).join('');
+    return `<figure class="biz-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${e(TR('Încasări, cheltuieli și rezultat lunar'))}">${g}${bars}${line}${dots}</svg>
+      <figcaption><span><i style="background:#3d8f5a"></i>${e(TR('Încasări'))}</span><span><i style="background:#a02a3d"></i>${e(TR('Cheltuieli'))}</span><span><i class="ln"></i>${e(TR('Rezultat (încasări − cheltuieli)'))}</span></figcaption></figure>`;
+  }
+  function renderBusiness(profile, ctx, top, ec) {
+    const cuiRaw = (profile.bizCui || '').trim(), name = (profile.bizName || '').trim();
+    const rows = bizSeries(profile);
+    if (!cuiRaw && !name && !rows.length) return '';
+    const cui = cuiDigits(cuiRaw), ok = cuiRaw ? cuiValid(cuiRaw) : false;
+    const months = Number(profile.bizMonths) || 0, prob = profile.bizProblem || '';
+    const idBlock = `<div class="biz-id" id="biz-id" data-cui="${e(cui)}"><dl class="rp-meta">
+      <div><dt>${TR('Afacere')}</dt><dd>${e(name || '—')}</dd></div>
+      <div><dt>CUI</dt><dd>${e(cuiRaw || '—')} ${cuiRaw ? (ok ? '✓' : '✗') : ''}</dd></div>
+      ${months ? `<div><dt>${TR('Vechime')}</dt><dd>${months} ${TR('luni')}</dd></div>` : ''}
+      ${prob ? `<div><dt>${TR('Problema principală')}</dt><dd>${e(TR(prob))}</dd></div>` : ''}</dl>
+      <p class="rp-small" id="biz-live">${ok ? TR('Se caută datele publice ale firmei (ANAF)…') : (cuiRaw ? TR('CUI invalid: verifică-l pentru a putea căuta firma.') : '')}</p></div>`;
+
+    let body = idBlock;
+    const sum = (a, f) => a.reduce((t, x) => t + f(x), 0), avg = (a, f) => a.length ? sum(a, f) / a.length : 0;
+    const lastN = rows.slice(-3), firstN = rows.slice(0, Math.min(3, Math.max(1, rows.length - 3)));
+    let gap = 0, lever = [];
+    if (rows.length >= 1) {
+      const aRev = avg(rows, x => x.rev), aCost = avg(rows, x => x.cost), aRes = aRev - aCost;
+      const lRev = avg(lastN, x => x.rev), lCost = avg(lastN, x => x.cost); gap = lCost - lRev;
+      const tot = sum(rows, x => x.rev - x.cost), lossMonths = rows.filter(x => x.rev < x.cost).length;
+      const trend = (rows.length >= 4) ? { rev: avg(rows.slice(-2), x => x.rev) / Math.max(1, avg(rows.slice(0, 2), x => x.rev)) - 1, cost: avg(rows.slice(-2), x => x.cost) / Math.max(1, avg(rows.slice(0, 2), x => x.cost)) - 1 } : null;
+      const margin = lRev > 0 ? (lRev - lCost) / lRev * 100 : null;
+      const ratio = lRev > 0 ? lCost / lRev : null;
+      const labels = monthLabels(6);
+      const kpi = (k, v, c) => `<div class="biz-kpi${c ? ' ' + c : ''}"><span>${e(k)}</span><strong>${v}</strong></div>`;
+      body += `<h5>${TR('Cum stă afacerea acum')}</h5>${bizChart(rows, labels)}
+        <div class="biz-kpis">${kpi(TR('Încasări medii / lună'), money(aRev))}${kpi(TR('Cheltuieli medii / lună'), money(aCost))}${kpi(TR('Rezultat mediu / lună'), (aRes >= 0 ? '+' : '−') + money(Math.abs(aRes)), aRes >= 0 ? 'good' : 'bad')}${kpi(TR('Rezultat cumulat'), (tot >= 0 ? '+' : '−') + money(Math.abs(tot)), tot >= 0 ? 'good' : 'bad')}${kpi(TR('Luni pe pierdere'), `${lossMonths} / ${rows.length}`, lossMonths ? 'bad' : 'good')}${ratio != null ? kpi(TR('Cheltuieli la 1 leu încasat'), ratio.toFixed(2).replace('.', ',') + ' lei', ratio > 1 ? 'bad' : 'good') : ''}</div>`;
+      // diagnostic
+      const dx = [];
+      if (trend) {
+        if (trend.rev < -0.1) dx.push(TT`Încasările au scăzut cu ${Math.round(-trend.rev * 100)}% de la începutul perioadei.`);
+        else if (trend.rev > 0.1) dx.push(TT`Încasările cresc (+${Math.round(trend.rev * 100)}%), dar tot nu acoperă cheltuielile, deci problema e în costuri sau în preț.`);
+        else dx.push(TR('Încasările sunt aproape constante: afacerea nu crește singură.'));
+        if (trend.cost > 0.1) dx.push(TT`Cheltuielile au crescut cu ${Math.round(trend.cost * 100)}%.`);
+        else if (trend.cost < -0.1) dx.push(TT`Cheltuielile au scăzut cu ${Math.round(-trend.cost * 100)}%.`);
+      }
+      if (gap > 0) dx.push(TT`În ultimele ${lastN.length} luni pierzi în medie ${money(gap)} pe lună. Pragul de rentabilitate cere +${Math.round(gap / Math.max(1, lRev) * 100)}% încasări sau −${Math.round(gap / Math.max(1, lCost) * 100)}% cheltuieli.`);
+      else dx.push(TT`În ultimele ${lastN.length} luni afacerea acoperă cheltuielile (rest ${money(-gap)} pe lună, marjă ${Math.round(margin || 0)}%). Prioritatea e creșterea marjei și a volumului.`);
+      body += `<h5>${TR('Ce arată cifrele tale')}</h5>${`<ul class="rp-bullets">${dx.map(t => `<li>${t}</li>`).join('')}</ul>`}`;
+      // pârghii cuantificate
+      const costCut = Math.round(lCost * 0.10 / 10) * 10, price = Math.round(lRev * 0.05 / 10) * 10;
+      const revFall = trend && trend.rev < -0.1 ? Math.round((avg(rows.slice(0, 2), x => x.rev) - avg(rows.slice(-2), x => x.rev)) / 3 / 10) * 10 : 0;
+      const mk = Math.round(lRev * 0.10 / 10) * 10;
+      lever = [
+        { t: TR('Reduci costurile fără să afectezi vânzările'), d: TR('Revizuiești toate cheltuielile lunare și renegociezi chiria, furnizorii, abonamentele. Taie ce nu aduce clienți.'), v: costCut },
+        { t: TR('Ajustezi prețul cu 5%'), d: TR('Un preț mai mare, cu o ofertă mai clară (pachete, bonusuri), crește încasările fără clienți noi.'), v: price },
+        revFall > 0 ? { t: TR('Reactivezi clienții pierduși'), d: TR('Contactezi clienții din ultimele 12 luni cu o ofertă personală. Țintă: recuperezi o treime din scădere.'), v: revFall } : null,
+        { t: TR('Marketing pe rețele sociale, pe ce funcționează'), d: TR('Plan din secțiunea „Marketing” a raportului: clipuri constante, recenzii, oferte cu termen și reclame testate.'), v: mk },
+        { t: TR('Încasezi mai repede'), d: TR('Avans de 30–50% la comandă, plată la livrare, facturi cu termen scurt. Nu schimbă rezultatul, dar reduce presiunea pe numerar.'), v: 0 }
+      ].filter(Boolean);
+      const totalV = lever.reduce((t, x) => t + x.v, 0);
+      body += `<h5>${TR('Cum o îmbunătățim (din cifrele tale)')}</h5><div class="rp-table-wrap"><table class="rp-table"><thead><tr><th>${TR('Pârghie')}</th><th>${TR('Ce faci')}</th><th>${TR('Impact estimat / lună')}</th></tr></thead><tbody>${lever.map(x => `<tr><td><strong>${x.t}</strong></td><td>${x.d}</td><td>${x.v ? '≈ +' + money(x.v) : '—'}</td></tr>`).join('')}</tbody></table></div>
+        <p class="rp-small">${gap > 0 ? TT`Dacă aplici primele patru, impactul cumulat estimat este de ${money(totalV)} pe lună, față de o pierdere de ${money(gap)}.` : TR('Estimările sunt orientative și se aplică pe baza ultimelor luni.')} ${TR('Efectele nu sunt garantate și depind de piață.')}</p>`;
+      // proiecție 90 zile
+      const cutR = gap > 0 ? 0.10 : 0.05, grow = 0.06;
+      const proj = [1, 2, 3].map(n => { const rr = lRev * Math.pow(1 + grow, n), cc = lCost * (1 - cutR * Math.min(1, n / 2)); return { n, rr, cc, res: rr - cc }; });
+      body += `<h5>${TR('Proiecție pe 90 de zile (estimare, cu planul aplicat)')}</h5><div class="rp-table-wrap"><table class="rp-table"><thead><tr><th>${TR('Luna')}</th><th>${TR('Încasări')}</th><th>${TR('Cheltuieli')}</th><th>${TR('Rezultat')}</th></tr></thead><tbody>${proj.map(r => `<tr><td><strong>+${r.n}</strong></td><td>${money(r.rr)}</td><td>${money(r.cc)}</td><td><strong>${r.res >= 0 ? '+' : '−'}${money(Math.abs(r.res))}</strong></td></tr>`).join('')}</tbody></table></div>
+        <p class="rp-small">${TR('Ipoteze: costuri reduse treptat cu 5–10% în primele 2 luni și încasări +6% pe lună. Sunt ipoteze de lucru, nu promisiuni.')}</p>`;
+    } else {
+      body += `<p class="rp-small">${TR('Completează încasările și cheltuielile din ultimele luni în formular pentru grafic și diagnostic exact.')}</p>`;
+    }
+    const steps = {
+      'Vânzări prea mici': [TR('Verifică de unde vin clienții actuali și care canal aduce cel mai bine.'), TR('Compară prețul și oferta cu 5 concurenți din zonă; testează o ofertă clară, cu preț fix.'), TR('Cere 10 recenzii de la clienți mulțumiți și afișează-le.')],
+      'Costuri prea mari': [TR('Listează toate cheltuielile lunare și taie, pentru 30 de zile, tot ce nu aduce clienți.'), TR('Renegociază chiria și furnizorii; cere oferte concurente.'), TR('Transformă costurile fixe în variabile unde se poate (colaboratori, comision).')],
+      'Puțini clienți noi': [TR('Măsoară costul de achiziție al unui client pe fiecare canal (reclame, recomandări, Google Maps).'), TR('Completează profilul Google Business și cere recenzii.'), TR('Fă un parteneriat local care să trimită clienți constant.')],
+      'Probleme de cash-flow': [TR('Cere avans sau plata la livrare; scurtează termenele de încasare.'), TR('Prioritizează plățile: taxe și salarii înaintea celor flexibile.'), TR('Ține o proiecție de numerar pe 13 săptămâni, actualizată săptămânal.')],
+      'Concurență puternică': [TR('Alege o nișă sau un segment pe care concurenții îl ignoră și specializează-te acolo.'), TR('Diferențiază-te prin garanție, viteză sau serviciu; nu doar prin preț.'), TR('Fidelizează clienții existenți: ei costă mai puțin decât cei noi.')],
+      'Echipă / operațiuni': [TR('Scrie procesele-cheie pe o pagină și stabilește cine răspunde de fiecare.'), TR('Elimină sarcinile care nu aduc bani sau nu protejează calitatea.'), TR('Măsoară 3 indicatori săptămânal (comenzi, încasări, reclamații).')]
+    }[prob] || [TR('Începe cu cifrele: încasări, cheltuieli și numărul de clienți pe ultimele 6 luni.'), TR('Identifică un singur blocaj principal și rezolvă-l în 30 de zile.')];
+    body += `<h5>${TR('Plan de redresare pe 30 de zile')}</h5><ul class="rp-bullets">${steps.map(t => `<li>${t}</li>`).join('')}</ul>`;
+    const capLo = ec && ec.capex ? money(ec.capex[0]) : '', capHi = ec && ec.capex ? money(ec.capex[1]) : '';
+    body += `<h5>${TR('Repari, schimbi direcția sau închizi?')}</h5><div class="rp-table-wrap"><table class="rp-table"><thead><tr><th>${TR('Decizie')}</th><th>${TR('Când are sens')}</th></tr></thead><tbody>
+      <tr><td><strong>${TR('Repari')}</strong></td><td>${TR('Ai clienți și încasări constante, iar pierderea vine dintr-un blocaj clar (preț, costuri, un canal slab).')}</td></tr>
+      <tr><td><strong>${TR('Schimbi direcția')}</strong></td><td>${top ? TT`Cererea din ${e(ctx.name)} nu susține oferta actuală. Direcția prioritară din raport (${e(top.idea.t)}) cere o investiție de ${capLo}–${capHi}.` : ''}</td></tr>
+      <tr><td><strong>${TR('Închizi sau suspenzi')}</strong></td><td>${TR('Pierderea lunară continuă după 90 de zile de măsuri și nu există un plan clar de creștere. Consultă un contabil pentru suspendare, dizolvare sau radiere.')}</td></tr>
+    </tbody></table></div>`;
+    const q = encodeURIComponent(name || cui);
+    const links = [
+      ['ANAF · Verificare firmă (TVA, stare)', 'https://www.anaf.ro/RegistruTVA/'],
+      ['Ministerul Finanțelor · Situații financiare', 'https://mfinante.gov.ro/apps/infocodfiscal.html'],
+      ['Registrul Comerțului · ONRC', 'https://www.onrc.ro/'],
+      ['Portal Just · Dosare ale firmei', 'https://portal.just.ro/'],
+      ['Google Maps · Recenzii și concurență', 'https://www.google.com/maps/search/' + q],
+      ['Google · Ce se spune online', 'https://www.google.com/search?q=' + q]
+    ].map(([t, u]) => `<li><a href="${e(u)}" target="_blank" rel="noopener noreferrer">${e(TR(t))}</a></li>`).join('');
+    body += `<h5>${TR('Verifică firma în surse oficiale')}</h5><ul class="rp-bullets">${links}</ul>
+      <p class="rp-small">${TR('Analiza se bazează pe cifrele introduse de tine și pe datele publice disponibile; nu înlocuiește un audit contabil sau consultanța unui avocat.')}</p>`;
+    return section(TR('Research despre afacerea ta'), 'Elite', body, 'hyp');
+  }
+  async function initBiz(root) {
+    const box = root.querySelector('#biz-id'); if (!box) return;
+    const cui = box.dataset.cui, live = box.querySelector('#biz-live');
+    if (!cui || !live || !cuiValid(cui)) return;
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
+      const d = new Date().toISOString().slice(0, 10);
+      const r = await fetch('https://webservicesp.anaf.ro/api/PlatitorTvaRest/v9/tva', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify([{ cui: Number(cui), data: d }]), signal: ctl.signal });
+      clearTimeout(t); const j = await r.json(); const f = (j.found || [])[0];
+      if (!f) { live.textContent = TR('Firma nu a fost găsită în baza ANAF. Verifică CUI-ul.'); return; }
+      const g = f.date_generale || {}, tva = f.inregistrare_scop_Tva || {}, inact = f.stare_inactiv || {};
+      const rows = [[TR('Denumire (ANAF)'), g.denumire], [TR('Adresă'), g.adresa], [TR('Stare'), g.stare_inregistrare], [TR('Cod CAEN'), g.cod_CAEN], [TR('Plătitor TVA'), tva.scpTVA ? TR('Da') : TR('Nu')], [TR('Inactiv fiscal'), inact.statusInactivi ? TR('Da') : TR('Nu')]].filter(x => x[1]);
+      live.innerHTML = `<strong>${TR('Date publice ANAF')}</strong><dl class="rp-meta">${rows.map(([k, v]) => `<div><dt>${e(k)}</dt><dd>${e(String(v))}</dd></div>`).join('')}</dl>`;
+    } catch (_) { live.textContent = TR('Căutarea automată nu a putut fi făcută din browser. Folosește linkurile oficiale de mai jos.'); }
+  }
   /* ---------- raportul ---------- */
   function buildReport(profile) {
     const pack = profile.package;
@@ -1032,7 +1274,7 @@
       TT`<strong>Piața ${e(ctx.name)}:</strong> ${ctx.traits.length ? TT`${e(ctx.tier.label)} cu repere economice în ${e(traitNames)}.` : TT`${e(ctx.tier.label)} fără repere economice distincte în baza de profiluri.`} Puterea de cumpărare este ${e(ppLabels()[ctx.pp])}.`,
       TT`<strong>Investiție:</strong> ${range(topEc.capex[0], topEc.capex[1])} pentru direcția prioritară, față de bugetul declarat ${e(TR(profile.budget))}.`,
       p.goal > 0
-        ? TT`<strong>Obiectiv:</strong> ${money(p.goal)} net pe lună înseamnă aproximativ ${ron(Math.ceil(topEc.realist.units))} × „${e(top.idea.unit)}” pe lună în scenariul realist, adică ${Math.round(topEc.realist.load * 100)}% din capacitatea declarată.`
+        ? (Number.isFinite(topEc.realist.units) ? TT`<strong>Obiectiv:</strong> ${money(p.goal)} net pe lună înseamnă aproximativ ${ron(Math.ceil(topEc.realist.units))} × „${e(unitBase(top.idea.unit))}” pe lună${topEc.realist.load > 1 ? TT`, mai mult decât acoperi la ${e(TR(profile.hours || '').toLowerCase())}; vezi răspunsul de mai jos` : TT`, adică ${Math.round(topEc.realist.load * 100)}% din capacitatea ta`}.` : TR('<strong>Obiectiv:</strong> marja estimată nu acoperă costurile fixe; ajustează prețul înainte de lansare.'))
         : TR('<strong>Obiectiv:</strong> nu ai declarat un venit lunar țintă, deci calculele folosesc un reper de ') + money(topEc.refGoal) + TR(' net pe lună, potrivit bugetului ales.')
     ];
 
@@ -1059,11 +1301,13 @@
         prefNote = TT`<p class="rp-alert"><strong>Domeniul ales nu se încadrează în buget.</strong> Cele mai accesibile proiecte din „${e(label)}” încep de la aproximativ ${money(minCap)} în ${e(ctx.name)}, peste plafonul declarat (${e(TR(profile.budget))}). Raportul prezintă cele mai apropiate alternative; poți relua chestionarul cu un buget mai mare.</p>`;
       }
     }
-    parts.push(section(TR('Pe scurt'), TR('Concluzie'), prefNote + summary));
+    parts.push(section(TR('Pe scurt'), TR('Concluzie'), prefNote + summary + renderAnswer(chosen, ctx, p, profile)));
+    if (elite) { const biz = renderBusiness(profile, ctx, top, topEcX); if (biz) parts.push(markOpen(biz)); }
     parts.push(`<section class="rp-sec no-export m3-sec"><div class="rp-sec-head"><div><span class="rp-kicker">${e(TR('Harta 3D'))}</span><h4>${e(TR('Afacerea ta pe harta României'))}</h4></div></div><div class="m3-host" data-map3d="${e(JSON.stringify({ county: ctx.county, cat: top.idea.cat, sub: top.idea.sub || '', id: top.idea.id || '', title: top.idea.t, surname: (profile.surname || '').trim() }))}"></div></section>`);
     parts.push(renderCityProfile(ctx, pack));
     parts.push(section(pack === 'starter' ? TR('Trei direcții de afaceri') : TR('Direcții analizate'), TR('Recomandări'), `<div class="rp-ideas">${chosen.map((x, i) => renderIdea(x, i, ctx, p, pack)).join('')}</div>`));
     if (elite) parts.push(renderComparison(chosen, ctx, p));
+    if (window.CF_MKT) parts.push(markOpen(section(TR('Marketing și atenție pe rețele sociale'), TR(pack === 'starter' ? 'Starter · Esențial' : pack === 'pro' ? 'Pro · Plan complet' : 'Elite · Strategie completă'), CF_MKT.render({ e, TR, TT, money }, { chosen, ctx, p, pack, ec: topEcX, profile }), 'hyp')));
     if (notStarter) parts.push(renderLegal(chosen, ctx, p, pack));
     if (notStarter) parts.push(renderRoles(top, ctx, p, topEcX));
     if (notStarter) {
@@ -1119,13 +1363,13 @@
     [...result.children].filter(n => n.classList && n.classList.contains('rp-sec')).forEach((sec, i) => {
       if (i === 0 || i === 1 || i === 3) return;
       const head = sec.querySelector('.rp-sec-head'); if (!head) return;
-      const det = document.createElement('details'); det.className = 'rp-fold';
+      const det = document.createElement('details'); det.className = 'rp-fold'; if (sec.dataset.open === '1') det.open = true;
       const sum = document.createElement('summary'); sum.append(head);
       sec.replaceWith(det); det.append(sum, sec);
     });
     reportSection.hidden = false;
     $('#close-report', result).addEventListener('click', () => { reportSection.hidden = true; $('#questionnaire').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-    initTools(result); initCompetitors(result); initActions(result); initQA(result);
+    initTools(result); initCompetitors(result); initActions(result); initQA(result); initBiz(result);
     if (isNew && lastReport) saveHistory(profile, lastReport.ref, lastReport.pack, lastReport.ctx.name);
     if (!keepScroll) reportSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -1135,11 +1379,49 @@
     if (lastReport && !reportSection.hidden) showReport(lastReport.profile, false, true);
   });
 
+  // Acord de prelucrare a datelor cu caracter personal, cerut după apăsarea butonului.
+  function askDataConsent() {
+    return new Promise((resolve) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'gdpr-modal';
+      wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-labelledby', 'gdpr-title');
+      wrap.innerHTML = `<div class="gdpr-box">
+        <p class="gdpr-eyebrow">${TR('Datele tale')}</p>
+        <h3 id="gdpr-title">${TR('Acord privind prelucrarea datelor cu caracter personal')}</h3>
+        <div class="gdpr-text">
+          <p>${TR('Pentru a-ți genera raportul, prelucrăm datele introduse în formular (profil, buget, oraș, obiective, adresa de e-mail), conform Regulamentului (UE) 2016/679 (GDPR).')}</p>
+          <ul>
+            <li>${TR('Scop: generarea și livrarea raportului personalizat și răspunsul la solicitarea ta.')}</li>
+            <li>${TR('Temei legal: consimțământul tău, dat prin acest acord.')}</li>
+            <li>${TR('Nu vindem și nu cedăm datele tale unor terți în scopuri de marketing.')}</li>
+            <li>${TR('Păstrăm datele doar cât este necesar pentru scopul de mai sus sau cât cere legea.')}</li>
+            <li>${TR('Ai dreptul de acces, rectificare, ștergere, restricționare, portabilitate și opoziție, precum și dreptul de a-ți retrage oricând acordul, fără a afecta prelucrarea de până atunci.')}</li>
+            <li>${TR('Poți depune o plângere la ANSPDCP (dataprotection.ro).')}</li>
+          </ul>
+        </div>
+        <label class="check-field gdpr-check"><input type="checkbox" id="gdpr-ok"><span>${TR('Sunt de acord cu prelucrarea datelor mele cu caracter personal în scopurile de mai sus.')}</span></label>
+        <div class="gdpr-actions"><button type="button" class="button button-outline" id="gdpr-no">${TR('Anulează')}</button><button type="button" class="button button-light" id="gdpr-yes" disabled>${TR('Sunt de acord și continui')} <span>↗&#xFE0E;</span></button></div>
+      </div>`;
+      document.body.appendChild(wrap);
+      const ok = wrap.querySelector('#gdpr-ok'), yes = wrap.querySelector('#gdpr-yes'), no = wrap.querySelector('#gdpr-no');
+      const prev = document.activeElement; document.body.classList.add('gdpr-open');
+      const close = (v) => { document.removeEventListener('keydown', onKey); wrap.remove(); document.body.classList.remove('gdpr-open'); if (prev && prev.focus) prev.focus(); resolve(v); };
+      const onKey = (e) => { if (e.key === 'Escape') close(false); };
+      document.addEventListener('keydown', onKey);
+      ok.addEventListener('change', () => { yes.disabled = !ok.checked; });
+      yes.addEventListener('click', () => { if (ok.checked) close(true); });
+      no.addEventListener('click', () => close(false));
+      wrap.addEventListener('click', (e) => { if (e.target === wrap) close(false); });
+      ok.focus();
+    });
+  }
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!form.reportValidity()) return;
     const profile = Object.fromEntries(new FormData(form).entries());
     const cfg = window.CF_CONFIG || {};
+    if (!(await askDataConsent())) return;
     if (cfg.checkoutEndpoint) {
       store.set('cf-pending', profile);
       const btn = form.querySelector('.form-submit'); const old = btn.innerHTML; btn.disabled = true; btn.textContent = TR('Se deschide plata…');
@@ -1192,3 +1474,9 @@
     $('#admin-status').textContent = TR('Prețuri demonstrative salvate doar în acest browser. Nu s-au modificat prețurile unei platforme live.');
   });
 })();
+
+/* ghid pachete: „Care ți se potrivește?” */
+(function(){var bar=document.querySelector('.pk-choose');if(!bar)return;
+bar.addEventListener('click',function(e){var b=e.target.closest('button[data-rec]');if(!b)return;
+bar.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});
+document.querySelectorAll('.price-card').forEach(function(c){c.classList.toggle('rec',c.dataset.package===b.dataset.rec)});});})();

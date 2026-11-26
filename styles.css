@@ -376,3 +376,13 @@ body.atm-reveal .mega-word{animation:atm-rise 1.1s .5s cubic-bezier(.2,.7,.2,1) 
 .mkt-n{font:10px 'DM Mono',monospace;color:#a02a3d;letter-spacing:1px}
 .rp-note{border-left:3px solid #a02a3d;background:#f3efe6;padding:12px 14px;font-size:12px;margin:12px 0}
 .rp-table-wrap+.rp-bullets{margin-top:14px}
+
+/* Mobile: nicio derulare orizontală (iOS Safari vechi nu suportă overflow:clip) */
+html{overflow-x:hidden;width:100%;max-width:100%}
+body{overflow-x:hidden;width:100%;max-width:100%;position:relative}
+main,.hero,.hero-art,.mega,.example,.faq-section,.closing{max-width:100%}
+main{overflow-x:hidden}
+@supports (overflow:clip){html,body,main{overflow-x:clip}}
+.hero{overflow-x:hidden}
+@supports (overflow:clip){.hero{overflow-x:clip}}
+@media (max-width:760px){.art-ring{right:-80px;bottom:-80px;width:300px;height:300px}.art-glow{left:-100px;width:360px}}

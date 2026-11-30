@@ -2,6 +2,11 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const D = window.CF_DATA;
+  const CCS = window.CF_COUNTRIES;
+  let COUNTRY = 'RO';
+  const isRO = () => COUNTRY === 'RO';
+  const CY = () => CCS.C[COUNTRY];
+  const curK = () => (CY().k || 1);
   const form = $('#profile-form');
   const packageSelect = $('#package-select');
   const result = $('#report-result');
@@ -38,7 +43,7 @@
     let c = (sum * 10) % 11; if (c === 10) c = 0; return c === Number(d.slice(-1));
   };
   function syncBiz() {
-    const on = packageSelect.value === 'elite'; bizBlock.hidden = !on;
+    const on = packageSelect.value === 'elite' && isRO(); bizBlock.hidden = !on;
     if (!on) { bizCui.setCustomValidity(''); return; }
     const v = bizCui.value.trim();
     if (!v) { bizCui.setCustomValidity(''); bizHint.textContent = ''; }
@@ -50,7 +55,7 @@
   $$('.choose-plan').forEach(l => l.addEventListener('click', () => setTimeout(syncBiz, 0)));
   bizCui.addEventListener('input', syncBiz); bizName.addEventListener('input', syncBiz);
   syncBiz();
-  { const ml = (function () { const out = [], d = new Date(); for (let k = 6; k >= 1; k--) out.push(new Date(d.getFullYear(), d.getMonth() - k, 1).toLocaleDateString('ro-RO', { month: 'short', year: '2-digit' })); return out; })(); $$('#biz-months b').forEach((b, i) => { b.textContent = ml[i]; }); }
+  { const setMonths = () => { const out = [], d = new Date(); for (let k = 6; k >= 1; k--) out.push(new Date(d.getFullYear(), d.getMonth() - k, 1).toLocaleDateString((window.CF_I18N && CF_I18N.locale) || 'ro-RO', { month: 'short', year: '2-digit' })); $$('#biz-months b').forEach((b, i) => { b.setAttribute('data-i18n-skip', ''); b.textContent = out[i]; }); }; setMonths(); document.addEventListener('cf-lang', setMonths); }
   $$('.price-card').forEach(card => card.addEventListener('click', e => {
     if (e.target.closest('a')) return;
     $$('.price-card').forEach(x => x.classList.remove('selected'));
@@ -66,8 +71,33 @@
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
   const roundTo = (n, step) => Math.round(n / step) * step;
   const ron = (n) => Math.round(n).toLocaleString(CF_I18N.locale);
-  const money = (n) => ron(n >= 5000 ? roundTo(n, 100) : roundTo(n, 50)) + TR(' lei');
-  const range = (a, b) => TT`${ron(a >= 5000 ? roundTo(a, 100) : roundTo(a, 50))}–${ron(b >= 5000 ? roundTo(b, 100) : roundTo(b, 50))} lei`;
+  const langNow = () => (window.CF_I18N && CF_I18N.state && CF_I18N.state.lang) || 'ro';
+  const Lx = (o) => (o && typeof o === 'object') ? (o[langNow()] || o.en || o.ro || '') : (o || '');
+  const roundD = (v) => isRO() ? (v >= 5000 ? roundTo(v, 100) : roundTo(v, 50)) : (v >= 5000 ? roundTo(v, 100) : v >= 500 ? roundTo(v, 50) : v >= 100 ? roundTo(v, 10) : Math.round(v));
+  const eur = (num) => (langNow() === 'en' ? '€' + num : num + '\u00a0€');
+  // moneyD: valoare deja în moneda afișată; money: valoare internă (bază România, în lei) convertită în moneda țării
+  const moneyD = (v) => isRO() ? ron(roundD(v)) + TR(' lei') : eur(ron(roundD(v)));
+  const money = (n) => moneyD(n * curK());
+  const rangeD = (a, b) => isRO() ? TT`${ron(roundD(a))}–${ron(roundD(b))} lei` : (langNow() === 'en' ? '€' + ron(roundD(a)) + '–' + ron(roundD(b)) : ron(roundD(a)) + '–' + ron(roundD(b)) + '\u00a0€');
+  const range = (a, b) => rangeD(a * curK(), b * curK());
+  const curSep = () => isRO() ? TR(' lei') : ' €';
+  const cv = (n) => n * curK();
+  /* idei specifice țării: D.ideas + CF_COUNTRY_IDEAS pentru țara curentă, localizate per limbă (cache) */
+  const _ciCache = {};
+  const IDEAS = () => {
+    if (COUNTRY === 'RO' || !window.CF_COUNTRY_IDEAS) return D.ideas;
+    const lg = langNow(), key = COUNTRY + '|' + lg;
+    if (!_ciCache[key]) {
+      const extra = window.CF_COUNTRY_IDEAS.filter(x => x.cc === COUNTRY).map(x => {
+        const L = x.L[lg] || x.L.en || x.L.ro;
+        const [t, unit, seg, comp, why, perm, test, riskText] = L;
+        const best = Object.keys(x.aff).sort((a, b) => x.aff[b] - x.aff[a])[0] || 'tour';
+        return Object.assign({}, x, { t, unit, seg: seg.split('|'), comp, why: [[best, why]], fb: why, perm, test, riskText });
+      });
+      _ciCache[key] = D.ideas.concat(extra);
+    }
+    return _ciCache[key];
+  };
   const fill = (text, city) => text.replace(/\{c\}/g, city);
   const pick = (arr, i) => arr[Math.min(i, arr.length - 1)];
 
@@ -80,12 +110,42 @@
   const buildIndustrySelect = () => { const v = industrySelect.value; industrySelect.innerHTML = TR('<option value="" selected>Deschis la sugestii</option>') + D.groups.map(g => TT`<optgroup label="${e(D.catLabels[g.cat])}"><option value="cat:${g.cat}">Orice proiect din domeniu</option>${g.subs.map(([k, l]) => `<option value="sub:${k}">${e(l)}</option>`).join('')}</optgroup>`).join(''); industrySelect.value = v; };
   buildIndustrySelect();
   const countyNames = Object.keys(D.counties).sort((a, b) => a.localeCompare(b, 'ro'));
-  const buildCountySelect = () => { const v = countySelect.value; countySelect.innerHTML = TR('<option value="" disabled selected>Alege județul</option>') + countyNames.map(n => `<option value="${e(n)}">${e(n)}</option>`).join(''); countySelect.value = v; };
+  /* ---------- țări (România + Italia, Franța, Germania, Spania) ---------- */
+  const CTRY = {}, geoLoading = {};
+  const regionText = (tags) => { const t = tags.map(x => Lx(CCS.TAGS[x])); return TT`Regiune cu ${t[0]}, ${t[1]} și ${t[2]}.`; };
+  function buildCountryData(cc) {
+    const g = window.CF_GEO[cc];
+    const regions = {};
+    g.regions.forEach(([name, pp, tags]) => { const tg = tags.split(','); regions[name] = { pp, tags: tg, get text() { return regionText(tg); } }; });
+    const cities = g.cities.map(([name, ri, pop, tr, pp]) => ({ name, county: g.regions[ri][0], pop, traits: tr ? tr.split(',') : [], pp, note: '' }));
+    CTRY[cc] = { regions, cities, names: Object.keys(regions).sort((a, b) => a.localeCompare(b, CF_I18N.locale)) };
+  }
+  function ensureCountry(cc) {
+    if (cc === 'RO' || CTRY[cc]) return Promise.resolve();
+    if (window.CF_GEO && window.CF_GEO[cc]) { buildCountryData(cc); return Promise.resolve(); }
+    if (geoLoading[cc]) return geoLoading[cc];
+    geoLoading[cc] = new Promise((res, rej) => {
+      const sc = document.createElement('script'); sc.src = CCS.C[cc].geo;
+      sc.onload = () => { try { buildCountryData(cc); res(); } catch (err) { delete geoLoading[cc]; rej(err); } };
+      sc.onerror = () => { delete geoLoading[cc]; rej(new Error('geo')); };
+      document.head.appendChild(sc);
+    });
+    return geoLoading[cc];
+  }
+  const citiesNow = () => isRO() ? D.cities : ((CTRY[COUNTRY] && CTRY[COUNTRY].cities) || []);
+  const regionNamesNow = () => isRO() ? countyNames : ((CTRY[COUNTRY] && CTRY[COUNTRY].names) || []);
+  const buildCountySelect = () => {
+    const v = countySelect.value;
+    const ph = isRO() ? TR('<option value="" disabled selected>Alege județul</option>') : `<option value="" disabled selected>${e(Lx(CY().regionPh))}</option>`;
+    const names = regionNamesNow();
+    countySelect.innerHTML = ph + names.map(n => `<option value="${e(n)}">${e(n)}</option>`).join('');
+    if (v && names.includes(v)) countySelect.value = v; else countySelect.selectedIndex = 0;
+  };
   buildCountySelect();
 
   const refreshCityList = () => {
     const county = countySelect.value;
-    const items = D.cities.filter(c => !county || c.county === county).sort((a, b) => a.name.localeCompare(b.name, 'ro'));
+    const items = citiesNow().filter(c => !county || c.county === county).sort((a, b) => a.name.localeCompare(b.name, isRO() ? 'ro' : CF_I18N.locale));
     cityList.innerHTML = items.map(c => `<option value="${e(c.name)}"></option>`).join('');
   };
   const refreshCityHint = () => {
@@ -96,7 +156,7 @@
       cityHint.textContent = TT`Profil local disponibil: ${hit.city.name}, ${hit.city.county}`;
       cityHint.className = 'field-hint ok';
     } else {
-      cityHint.textContent = TR('Localitate fără profil dedicat. Analiza folosește profilul regiunii și ipoteze pentru localități mici.');
+      cityHint.textContent = isRO() ? TR('Localitate fără profil dedicat. Analiza folosește profilul regiunii și ipoteze pentru localități mici.') : Lx(CY().hintSmall);
       cityHint.className = 'field-hint warn';
     }
   };
@@ -104,13 +164,45 @@
   cityInput.addEventListener('input', refreshCityHint);
   refreshCityList();
 
+  /* ---------- selectorul de țară și moneda formularului ---------- */
+  const countrySelect = $('#country-select'), budgetSelect = $('select[name="budget"]');
+  const regionLabelEl = $('#region-label'), goalLabelEl = $('#goal-label');
+  const buildCountrySelect = () => {
+    const v = COUNTRY;
+    countrySelect.innerHTML = CCS.list.map(cc => `<option value="${cc}">${e(Lx(CCS.nameLabels[cc]))}</option>`).join('');
+    countrySelect.value = v;
+  };
+  const buildBudgetSelect = () => {
+    const v = budgetSelect.value;
+    const opts = isRO()
+      ? Object.keys(budgetMap).map(k => [k, TR(k.charAt(0).toUpperCase() + k.slice(1))])
+      : CCS.BUDGET_EUR.map(m => [m.v, eurLabel(m)]);
+    budgetSelect.innerHTML = `<option value="" disabled selected>${e(TR('Alege bugetul'))}</option>` + opts.map(([val, lab]) => `<option value="${e(val)}">${e(lab)}</option>`).join('');
+    if (v && opts.some(o => o[0] === v)) budgetSelect.value = v; else budgetSelect.selectedIndex = 0;
+  };
+  const syncCountryLabels = () => {
+    regionLabelEl.textContent = isRO() ? TR('Județ') : Lx(CY().regionLabel);
+    const g = TR('Obiectiv financiar lunar (lei)');
+    goalLabelEl.textContent = isRO() ? g : g.replace(/\((?:lei|RON)\)/i, '(€)');
+    cityInput.placeholder = isRO() ? TR('ex. Cluj-Napoca') : CY().cityPh;
+    syncBiz();
+  };
+  async function applyCountry(cc, reset) {
+    if (cc !== 'RO') { try { await ensureCountry(cc); } catch (_) { cc = 'RO'; } }
+    COUNTRY = cc;
+    if (reset) { cityInput.value = ''; countySelect.selectedIndex = 0; budgetSelect.selectedIndex = 0; }
+    buildCountrySelect(); buildCountySelect(); refreshCityList(); refreshCityHint(); buildBudgetSelect(); syncCountryLabels();
+  }
+  countrySelect.addEventListener('change', () => applyCountry(countrySelect.value, true));
+
   /* ---------- context local ---------- */
   function findCity(cityRaw, county) {
     const q = norm(cityRaw);
     if (!q) return { city: null, mismatch: false };
     const aliases = { 'cluj': 'cluj napoca', 'napoca': 'cluj napoca', 'turnu severin': 'drobeta turnu severin', 'severin': 'drobeta turnu severin', 'valcea': 'ramnicu valcea', 'neamt': 'piatra neamt', 'bucuresti sector': 'bucuresti', 'sf gheorghe': 'sfantu gheorghe' };
-    const qq = aliases[q] || (q.startsWith('bucuresti') ? 'bucuresti' : q);
-    const matches = D.cities.filter(c => { const n = norm(c.name); return n === qq || (qq.length >= 4 && n.startsWith(qq)); });
+    const xAl = { 'milan': 'milano', 'turin': 'torino', 'naples': 'napoli', 'florence': 'firenze', 'rome': 'roma', 'venice': 'venezia', 'genoa': 'genova', 'munich': 'munchen', 'muenchen': 'munchen', 'cologne': 'koln', 'koeln': 'koln', 'nuremberg': 'nurnberg', 'nuernberg': 'nurnberg', 'hanover': 'hannover', 'duesseldorf': 'dusseldorf', 'frankfurt': 'frankfurt am main', 'freiburg': 'freiburg im breisgau', 'seville': 'sevilla', 'saragossa': 'zaragoza', 'vitoria': 'vitoria gasteiz', 'san sebastian': 'san sebastian', 'marseilles': 'marseille', 'lyons': 'lyon', 'florenz': 'firenze', 'mailand': 'milano', 'rom': 'roma', 'venedig': 'venezia', 'neapel': 'napoli', 'turin ': 'torino' };
+    const qq = isRO() ? (aliases[q] || (q.startsWith('bucuresti') ? 'bucuresti' : q)) : (xAl[q] || q);
+    const matches = citiesNow().filter(c => { const n = norm(c.name); return n === qq || (qq.length >= 4 && n.startsWith(qq)); });
     matches.sort((a, b) => (norm(a.name) === qq ? 0 : 1) - (norm(b.name) === qq ? 0 : 1) || a.name.length - b.name.length);
     if (!matches.length) return { city: null, mismatch: false };
     const inCounty = matches.find(c => c.county === county);
@@ -131,8 +223,9 @@
   function buildContext(profile) {
     const { city, mismatch } = findCity(profile.city, profile.county);
     const county = profile.county;
-    const regionKey = D.counties[city ? city.county : county] || 'Centru';
-    const region = D.regions[regionKey];
+    const G = isRO() ? null : CTRY[COUNTRY];
+    const regionKey = isRO() ? (D.counties[city ? city.county : county] || 'Centru') : (city ? city.county : county);
+    const region = isRO() ? D.regions[regionKey] : (G.regions[regionKey] || { pp: 1, text: '' });
     const pop = city ? city.pop : 40;
     const tier = tiers().find(t => pop >= t.min);
     const pp = city ? (city.pp ?? region.pp) : Math.max(0, region.pp - 1);
@@ -152,6 +245,18 @@
   };
 
   /* ---------- profilul utilizatorului ---------- */
+  const budgetRange = (v) => {
+    if (budgetMap[v]) return budgetMap[v];
+    const m = CCS.BUDGET_EUR.find(x => x.v === v);
+    return m ? [m.lo / curK(), m.hi / curK()] : null;
+  };
+  const eurLabel = (m) => {
+    const nf = (n) => n.toLocaleString(CF_I18N.locale), en = langNow() === 'en';
+    if (m.lo === 0) return CCS.S('Sub {0} €', 'Under €{0}', 'Sotto {0} €', 'Moins de {0} €', 'Unter {0} €', 'Menos de {0} €')[langNow()].replace('{0}', nf(m.hi));
+    if (m.hi >= 5000000) return CCS.S('Peste {0} €', 'Over €{0}', 'Oltre {0} €', 'Plus de {0} €', 'Über {0} €', 'Más de {0} €')[langNow()].replace('{0}', nf(m.lo));
+    return en ? '€' + nf(m.lo) + '–€' + nf(m.hi) : nf(m.lo) + '–' + nf(m.hi) + ' €';
+  };
+  const BL = (b) => { const m = CCS.BUDGET_EUR.find(x => x.v === b); return m ? eurLabel(m) : TR(b); };
   const budgetMap = { 'sub 3.000 lei': [0, 3000], '3.000–10.000 lei': [3000, 10000], '10.000–30.000 lei': [10000, 30000], '30.000–100.000 lei': [30000, 100000], '100.000–500.000 lei': [100000, 500000], '500.000–2.000.000 lei': [500000, 2000000], 'peste 2.000.000 lei': [2000000, 20000000] };
   const hoursMap = { 'Sub 5 ore': 4, '5–10 ore': 8, '10–20 ore': 15, 'Peste 20 de ore': 25, 'Full-time': 40 };
   function parseProfile(raw) {
@@ -160,15 +265,17 @@
     const work = raw.workstyle || '';
     return {
       raw,
-      budget: budgetMap[raw.budget] || [0, 3000],
+      budget: budgetRange(raw.budget) || [0, 3000],
       hours: hoursMap[raw.hours] || 15, hoursKnown: !!hoursMap[raw.hours],
       skill: exp.startsWith('Începător') ? 0 : exp.startsWith('Am experiență') ? 1 : exp ? 2 : 1,
       risk: risk.startsWith('Scăzută') ? 0 : risk.startsWith('Moderată') ? 1 : risk.startsWith('Ridicată') ? 2 : 1,
       work: work.startsWith('Online') ? 'online' : work.startsWith('La locație') ? 'fizic' : work.startsWith('Hibrid') ? 'hibrid' : null,
       pref: (() => { const m = /^(cat|sub):(.+)$/.exec(raw.industry || ''); if (!m) return null; const subCat = m[1] === 'sub' ? (D.groups.find(g => g.subs.some(([k]) => k === m[2])) || {}).cat : null; return { type: m[1], key: m[2], subCat }; })(),
-      goal: Math.max(0, Number(raw.goal || 0))
+      goal: Math.max(0, Number(raw.goal || 0)) / curK()
     };
   }
+
+  buildCountrySelect(); buildBudgetSelect(); syncCountryLabels();
 
   /* ---------- scorare ---------- */
   function scoreIdea(idea, ctx, p) {
@@ -184,7 +291,7 @@
     let capital;
     if (lo > bh * 1.05) capital = 0;
     else if (hi <= bh) { const ratio = bl > 0 ? bl / hi : 0; capital = ratio <= 3 ? 100 : ratio <= 10 ? 80 : 45; }
-    else capital = 55 + 45 * clamp((bh - lo) / (hi - lo), 0, 1);
+    else capital = 35 + 55 * clamp((bh - lo) / (hi - lo), 0, 1);
 
     let time = p.hours >= idea.hrs ? 100 : 40 + 60 * (p.hours / idea.hrs);
     { const load = economics(idea, ctx, p).realist.load; if (load > 1) time = Math.max(10, time - Math.min(40, (load - 1) * 50 * (p.goal > 0 ? 1 : 0.5))); }
@@ -199,18 +306,35 @@
     const exact = !!pf && (pf.type === 'sub' ? idea.sub === pf.key : idea.cat === pf.key);
     const bonus = !pf ? 0 : exact ? (pf.type === 'sub' ? 22 : 12) : (pf.type === 'sub' && idea.cat === pf.subCat ? 6 : 0);
     const scaleBonus = bl >= 100000 ? 10 * Math.min(1, ((lo + hi) / 2) / bl) : 0;
-    return { local, capital, time, profile, total, key: total + bonus + scaleBonus, prefMatch: exact };
+    const overBudget = capital === 0;
+    const totalAdj = overBudget ? Math.min(total, 35) : total;
+    const ccBonus = idea.cc ? 8 : 0; /* ideile specifice țării primesc un avans, ca să apară alături de cele generale */
+    return { local, capital, time, profile, total: totalAdj, key: totalAdj + bonus + scaleBonus + ccBonus, prefMatch: exact, overBudget, sameCat: !!pf && (pf.type === 'sub' ? idea.cat === pf.subCat : idea.cat === pf.key) };
   }
 
   function chooseIdeas(ctx, p) {
-    const scored = D.ideas.map(idea => ({ idea, s: scoreIdea(idea, ctx, p) })).filter(x => x.s.capital > 0).sort((a, b) => b.s.key - a.s.key);
-    const chosen = [], perCat = {};
+    const all = IDEAS().map(idea => ({ idea, s: scoreIdea(idea, ctx, p) }));
+    const chosen = [];
+    const take = (list) => { for (const x of list) { if (chosen.length === 3) break; if (!chosen.includes(x)) chosen.push(x); } };
+    if (p.pref) {
+      /* domeniul ales rămâne prioritar doar cât încape în buget; altfel se propun alternative din buget (întâi aceeași categorie) */
+      const byKey = (a, b) => b.s.key - a.s.key;
+      const byCost = (a, b) => a.idea.cap[0] - b.idea.cap[0];
+      const exact = all.filter(x => x.s.prefMatch), same = all.filter(x => !x.s.prefMatch && x.s.sameCat);
+      take(exact.filter(x => !x.s.overBudget).sort(byKey));
+      take(same.filter(x => !x.s.overBudget).sort(byKey));
+      take(all.filter(x => !x.s.overBudget).sort(byKey));
+      take(all.slice().sort(byCost));
+      return chosen;
+    }
+    const scored = all.filter(x => x.s.capital > 0).sort((a, b) => b.s.key - a.s.key);
+    const perCat = {};
     for (const x of scored) {
       if (chosen.length === 3) break;
-      if (!p.pref && (perCat[x.idea.cat] || 0) >= 2) continue;
+      if ((perCat[x.idea.cat] || 0) >= 2) continue;
       chosen.push(x); perCat[x.idea.cat] = (perCat[x.idea.cat] || 0) + 1;
     }
-    for (const x of scored) { if (chosen.length === 3) break; if (!chosen.includes(x)) chosen.push(x); }
+    take(scored);
     return chosen;
   }
 
@@ -293,26 +417,28 @@
     const traitText = ctx.traits.length ? ctx.traits.map(t => D.traitLabels[t]).join(', ') : TR('nu sunt evidențiate motoare economice specifice; analiza se bazează pe cererea locală generală');
     const costPct = Math.round((ctx.costMul - 1) * 100);
     const items = [
-      fact(TR('Localitate'), TT`${e(ctx.name)}, județul ${e(ctx.county)}`),
-      fact(TR('Regiune de dezvoltare'), e(ctx.regionKey)),
+      isRO() ? fact(TR('Localitate'), TT`${e(ctx.name)}, județul ${e(ctx.county)}`) : fact(TR('Localitate'), `${e(ctx.name)}, ${e(ctx.county)} (${e(Lx(CCS.nameLabels[COUNTRY]))})`),
+      isRO() ? fact(TR('Regiune de dezvoltare'), e(ctx.regionKey)) : '',
       fact(TR('Dimensiune'), `${e(ctx.tier.label)}; ${e(popText(ctx))}`),
       fact(TR('Motoare economice locale'), e(traitText)),
       fact(TR('Putere de cumpărare relativă'), `${e(ppLabels()[ctx.pp])} ${tag('est')}`),
-      fact(TR('Salariu net de referință în județ'), `${money(salRef(ctx).net)}${salRef(ctx).minOnly ? ' (minim raportat)' : ''}${salRef(ctx).estimated ? ' (estimare)' : ''} ${tag(salRef(ctx).estimated ? 'est' : 'data')}`),
+      fact(isRO() ? TR('Salariu net de referință în județ') : TR('Salariu net de referință în regiune'), `${money(salRef(ctx).net)}${salRef(ctx).minOnly ? ' (minim raportat)' : ''}${salRef(ctx).estimated ? ' (estimare)' : ''} ${tag(salRef(ctx).estimated ? 'est' : 'data')}`),
       fact(TR('Nivel de costuri locale'), `${costPct === 0 ? TR('nivel de referință') : (costPct > 0 ? '+' : '−') + Math.abs(costPct) + TR('% față de nivelul de referință')} ${tag('hyp')}`)
     ];
     const notes = [
       TT`<p><strong>Context regional.</strong> ${e(ctx.regionText)}</p>`,
       ctx.note ? TT`<p><strong>Particularitate locală.</strong> ${e(ctx.note)}</p>` : '',
-      !ctx.profiled ? TT`<p class="rp-alert"><strong>Localitate fără profil dedicat.</strong> „${e(ctx.name)}” nu se află în baza de profiluri locale. Analiza folosește profilul regiunii ${e(ctx.regionKey)} și ipoteze prudente pentru localități sub 50 de mii de locuitori. Concluziile trebuie validate cu date locale.</p>` : '',
-      ctx.mismatch ? TT`<p class="rp-alert"><strong>Verifică datele introduse.</strong> Județul selectat (${e(ctx.countyInput)}) diferă de județul în care se află ${e(ctx.name)} (${e(ctx.county)}). Analiza folosește profilul orașului.</p>` : ''
+      !ctx.profiled && !isRO() ? TT`<p class="rp-alert"><strong>Localitate fără profil dedicat.</strong> „${e(ctx.name)}” nu se află în lista orașelor cu peste 20.000 de locuitori. Analiza folosește profilul regiunii ${e(ctx.regionKey)} și ipoteze prudente pentru localități mici. Concluziile trebuie validate cu date locale.</p>` : '',
+      !ctx.profiled && isRO() ? TT`<p class="rp-alert"><strong>Localitate fără profil dedicat.</strong> „${e(ctx.name)}” nu se află în baza de profiluri locale. Analiza folosește profilul regiunii ${e(ctx.regionKey)} și ipoteze prudente pentru localități sub 50 de mii de locuitori. Concluziile trebuie validate cu date locale.</p>` : '',
+      ctx.mismatch && !isRO() ? TT`<p class="rp-alert"><strong>Verifică datele introduse.</strong> Regiunea selectată (${e(ctx.countyInput)}) diferă de regiunea în care se află ${e(ctx.name)} (${e(ctx.county)}). Analiza folosește profilul orașului.</p>` : '',
+      ctx.mismatch && isRO() ? TT`<p class="rp-alert"><strong>Verifică datele introduse.</strong> Județul selectat (${e(ctx.countyInput)}) diferă de județul în care se află ${e(ctx.name)} (${e(ctx.county)}). Analiza folosește profilul orașului.</p>` : ''
     ].join('');
     const effect = TT`<ul class="rp-bullets">
       <li><strong>Cerere:</strong> trăsăturile locale cresc sau scad scorul fiecărei direcții (de exemplu birouri și IT pentru servicii B2B, turism pentru cazare și comerț de cadouri).</li>
       <li><strong>Concurență:</strong> dimensiunea orașului (${e(ctx.tier.label)}) determină nivelul de saturație estimat pentru fiecare categorie.</li>
       <li><strong>Prețuri și costuri:</strong> tarifele mediilor de lucru sunt ajustate cu un factor de putere de cumpărare (×${ctx.priceMul.toFixed(2).replace('.', ',')}), iar investiția și costurile fixe cu un factor de cost local (×${ctx.costMul.toFixed(2).replace('.', ',')}).</li>
     </ul>`;
-    return section(TT`Profil de piață: ${ctx.name}`, TR('Analiza locală'), TT`<dl class="rp-facts rp-facts-3">${items.join('')}</dl><div class="rp-notes">${notes}</div><h5>Cum influențează orașul rezultatele</h5>${effect}`, 'data');
+    return section(TT`Profil de piață: ${ctx.name}`, TR('Analiza locală'), TT`<dl class="rp-facts rp-facts-3">${items.filter(Boolean).join('')}</dl><div class="rp-notes">${notes}</div><h5>Cum influențează orașul rezultatele</h5>${effect}`, 'data');
   }
 
   function renderIdea(x, i, ctx, p, pack) {
@@ -331,7 +457,7 @@
     const capMidIdea = (ec.capex[0] + ec.capex[1]) / 2;
     const budgetCeil = p.budget[1] >= 20000000 ? p.budget[0] * 1.5 : p.budget[1];
     const usePct = Math.round(capMidIdea / budgetCeil * 100);
-    base.splice(2, 0, fact(TR('Potrivire cu bugetul'), usePct > 100 ? TT`Investiția la mijlocul intervalului (${money(capMidIdea)}) depășește cu aproximativ ${money(capMidIdea - budgetCeil)} bugetul declarat (${e(TR(p.raw.budget))}); începe cu varianta minimă a intervalului sau mărește bugetul ${tag('est')}` : TT`${usePct}% din plafonul declarat (${e(TR(p.raw.budget))}); după investiția la mijlocul intervalului rămân aproximativ ${money(Math.max(0, budgetCeil - capMidIdea))} pentru rezervă și marketing ${tag('est')}`));
+    base.splice(2, 0, fact(TR('Potrivire cu bugetul'), usePct > 100 ? TT`Investiția la mijlocul intervalului (${money(capMidIdea)}) depășește cu aproximativ ${money(capMidIdea - budgetCeil)} bugetul declarat (${e(BL(p.raw.budget))}); începe cu varianta minimă a intervalului sau mărește bugetul ${tag('est')}` : TT`${usePct}% din plafonul declarat (${e(TR(p.raw.budget))}); după investiția la mijlocul intervalului rămân aproximativ ${money(Math.max(0, budgetCeil - capMidIdea))} pentru rezervă și marketing ${tag('est')}`));
     const bpI = blueprint(idea, ctx, p, ec);
     const opps = [reasons[0], TT`Clienți accesibili: ${idea.seg.slice(0, 2).join(TR(' și '))}.`, TT`Potențial de scalare ${scaleLevel(idea)}${idea.rec ? TR(', cu venit recurent') : ''}${s.local >= 70 ? TR('; piața locală este favorabilă (indice ') + Math.round(s.local) + ')' : ''}.`];
     const rks = [cap1(idea.riskText) + '.', TT`Concurență locală ${compLevel(idea, ctx)}.`];
@@ -396,7 +522,7 @@
         <div class="rp-score" aria-label="${TR('Potrivire cu profilul tău')} ${Math.round(s.total)}/100"><strong>${Math.round(s.total)}</strong><span>/100<br>${TR('potrivire')}</span></div>
       </header>
       <div class="rp-bars">${bar(TR('Piață locală'), s.local)}${bar(TR('Buget'), s.capital)}${bar(TR('Timp'), s.time)}${bar(TR('Profil'), s.profile)}</div>
-      <div class="rp-why"><h6>De ce în ${e(ctx.name)}</h6>${reasons.map(r => `<p>${e(r)}</p>`).join('')}</div>
+      <div class="rp-why"><h6>${TT`De ce în ${e(ctx.name)}`}</h6>${reasons.map(r => `<p>${e(r)}</p>`).join('')}</div>
       ${specBlock}
       <dl class="rp-facts rp-facts-2">${base.join('')}</dl>
       ${oppRisk}
@@ -459,7 +585,7 @@
     const roi = ec.refGoal * 12 / mid * 100;
     const rows = [
       [TR('Necesar total de capital'), TT`${range(lo + reserve, need)} (investiție + rezervă de lichiditate de 6 luni de costuri fixe, ${money(reserve)})`],
-      [TR('Poziția față de buget'), TT`<span class="rp-chip rp-chip-${status[0]}">${status[1]}</span> bugetul declarat: ${e(TR(p.raw.budget))}`],
+      [TR('Poziția față de buget'), TT`<span class="rp-chip rp-chip-${status[0]}">${status[1]}</span> bugetul declarat: ${e(BL(p.raw.budget))}`],
       [TR('Etapizare recomandată'), TT`Faza 1, pregătire, proiectare și autorizări (15%): ${money(mid * 0.15)}. Faza 2, execuție și dotare (60%): ${money(mid * 0.6)}. Faza 3, lansare și rezervă pentru depășiri (25%): ${money(mid * 0.25)}.`],
       [TR('Structură de finanțare orientativă'), TT`Capital propriu de minimum 30–40% (${money(mid * 0.3)}–${money(mid * 0.4)}), restul din credit investițional, leasing sau finanțări nerambursabile. Disponibilitatea programelor de finanțare variază și trebuie verificată la momentul deciziei.`],
       [TR('Randament anual simplificat'), TT`${roi.toFixed(0).replace('.', ',')}% pe an la un venit net de ${money(ec.refGoal)} pe lună${ec.goalDeclared ? '' : ' (reper)'}, față de mijlocul investiției`],
@@ -553,7 +679,7 @@
     if (idea.mode === 'online' || ['digital', 'telecom', 'bpo'].includes(c) || ['pro', 'fin'].includes(c)) mo = [[TR('Echipă și colaboratori'), 52], [TR('Instrumente software și infrastructură'), 12], [TR('Marketing și achiziție clienți'), 18], [TR('Contabilitate, taxe locale și avize'), 6], [TR('Asigurări și diverse'), 12]];
     else mo = [[TR('Personal'), 44], [TR('Spațiu, utilități și mentenanță'), 22], [TR('Marketing'), 9], [TR('Consumabile și reparații'), 12], [TR('Contabilitate, taxe locale și avize'), 5], [TR('Asigurări și diverse'), 8]];
     const capMid = (ec.capex[0] + ec.capex[1]) / 2;
-    const tbl = (rows, base, head) => TT`<div class="rp-table-wrap"><table class="rp-table rp-split"><thead><tr><th>${head}</th><th>Pondere</th><th>Sumă orientativă</th></tr></thead><tbody>${(() => { const step = base >= 5000 ? 100 : 50; const tot = roundTo(base, step); let acc = 0; return rows.map(([l, pct], i) => { const v = i === rows.length - 1 ? tot - acc : roundTo(base * pct / 100, step); acc += v; return `<tr><td>${e(l)}</td><td class="num">${pct}%</td><td class="num">${ron(v)}${TR(' lei')}</td></tr>`; }).join(''); })()}<tr><td><strong>Total</strong></td><td class="num">100%</td><td class="num"><strong>${money(base)}</strong></td></tr></tbody></table></div>`;
+    const tbl = (rows0, base0, head) => TT`<div class="rp-table-wrap"><table class="rp-table rp-split"><thead><tr><th>${head}</th><th>Pondere</th><th>Sumă orientativă</th></tr></thead><tbody>${(() => { const rows = rows0, base = cv(base0); const step = base >= 5000 ? 100 : 50; const tot = roundTo(base, step); let acc = 0; return rows.map(([l, pct], i) => { const v = i === rows.length - 1 ? tot - acc : roundTo(base * pct / 100, step); acc += v; return `<tr><td>${e(l)}</td><td class="num">${pct}%</td><td class="num">${ron(v)}${curSep()}</td></tr>`; }).join(''); })()}<tr><td><strong>Total</strong></td><td class="num">100%</td><td class="num"><strong>${money(base0)}</strong></td></tr></tbody></table></div>`;
     return TT`<div class="rp-split-grid"><div><h6>Costuri de pornire (mijlocul intervalului)</h6>${tbl(up, capMid, TR('Categorie'))}</div><div><h6>Costuri lunare fixe</h6>${tbl(mo, ec.fixed, TR('Categorie'))}</div></div>`;
   }
 
@@ -581,13 +707,16 @@
   function renderCashflow(idea, ec) {
     const cf = cashflow(idea, ec);
     const r12 = cf.rows.slice(0, 12);
-    const fmtn = (n) => { const r = roundTo(n, 100); return r === 0 ? '0' : (r < 0 ? '−' : '') + ron(Math.abs(r)); };
+    const fmtn = (n) => { const r = roundTo(cv(n), isRO() ? 100 : 50); return r === 0 ? '0' : (r < 0 ? '−' : '') + ron(Math.abs(r)); };
     const note = TT`Prag de rentabilitate lunară: ${cf.be ? TR('luna ') + cf.be : TR('după luna 36')}. Recuperarea investiției: ${cf.pb ? TR('luna ') + cf.pb : TR('după luna 36')}. Modelul presupune o creștere liniară a volumului până la nivelul din scenariul realist, în limita capacității ${tag('hyp')}.`;
-    return TT`<p class="rp-lead">${e(idea.t)}</p><p>${note}</p>
+    const cfHtml = TT`<p class="rp-lead">${e(idea.t)}</p><p>${note}</p>
       <div class="rp-table-wrap"><table class="rp-table rp-cash"><thead><tr><th>Luna</th><th>Volum</th><th>Venituri</th><th>Costuri variabile</th><th>Costuri fixe</th><th>Net lunar</th><th>Cumulat (după investiție)</th></tr></thead><tbody>
       <tr><td>0</td><td colspan="5">Investiția inițială (mijlocul intervalului)</td><td class="num">${fmtn(-cf.capexMid)}</td></tr>
       ${r12.map(r => `<tr><td>${r.m}</td><td class="num">${ron(Math.round(r.units))}</td><td class="num">${fmtn(r.revenue)}</td><td class="num">${fmtn(r.varc)}</td><td class="num">${fmtn(r.fixed)}</td><td class="num ${r.net < 0 ? 'neg' : 'pos'}">${fmtn(r.net)}</td><td class="num ${r.cum < 0 ? 'neg' : 'pos'}">${fmtn(r.cum)}</td></tr>`).join('')}
       </tbody></table></div><p class="rp-small">Sumele sunt în lei, rotunjite la 100.</p>`;
+    if (isRO()) return cfHtml;
+    const j0 = cfHtml.lastIndexOf('<p class="rp-small">');
+    return j0 < 0 ? cfHtml : cfHtml.slice(0, j0) + `<p class="rp-small">${e(TR('Sumele sunt în euro, rotunjite la 50.'))}</p>`;
   }
 
   function renderChart(chosen, ctx, p) {
@@ -598,7 +727,7 @@
     const ymin = Math.min(lo, 0), ymax = Math.max(hi, 0) || 1;
     const W = 760, H = 300, L = 70, R = 16, T = 16, B = 40;
     const X = (m) => L + (W - L - R) * m / 36, Y = (v) => T + (H - T - B) * (1 - (v - ymin) / (ymax - ymin));
-    const fmtAxis = (v) => Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1).replace('.', ',') + TR(' mil. lei') : Math.round(v / 1000) + TR(' mii lei');
+    const fmtAxis = (v0) => { const v = cv(v0); return isRO() ? (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1).replace('.', ',') + TR(' mil. lei') : Math.round(v / 1000) + TR(' mii lei')) : (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1).replace('.', ',') + ' M€' : Math.round(v / 1000) + 'k €'); };
     const ticks = [ymin, ymin + (ymax - ymin) / 2, ymax, 0].filter((v, i, a) => a.findIndex(w => Math.abs(w - v) < (ymax - ymin) * 0.04) === i);
     const lines = data.map((d, i) => { const pts = [[0, -d.cf.capexMid]].concat(d.cf.series.map((v, k) => [k + 1, v])); return `<polyline fill="none" stroke="${colors[i]}" stroke-width="2.2" points="${pts.map(([m, v]) => `${X(m).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}"/>`; }).join('');
     const grid = ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${v === 0 ? '#171713' : '#d6d5c9'}" stroke-width="${v === 0 ? 1.4 : 1}"/><text x="${L - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#5c5c50">${e(fmtAxis(v))}</text>`).join('');
@@ -607,13 +736,27 @@
     return TT`<figure class="rp-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cash-flow cumulat pe 36 de luni pentru cele trei direcții"><title>Cash-flow cumulat pe 36 de luni, după investiția inițială</title>${grid}${xl}${lines}</svg><figcaption>Cash-flow cumulat după investiție, în scenariul realist, pe 36 de luni.</figcaption><ul class="rp-legend">${legend}</ul></figure>`;
   }
 
+  function legalTblX() {
+    const lg = CY().legal, row = (k, a, b) => `<tr><th scope="row">${e(k)}</th><td>${e(a)}</td><td>${e(b)}</td></tr>`;
+    return `<div class="rp-table-wrap"><table class="rp-table"><thead><tr><th>${e(TR('Criteriu'))}</th><th>${e(lg.small)}</th><th>${e(lg.corp)}</th></tr></thead><tbody>`
+      + row(TR('Răspundere'), TR('nelimitată, cu patrimoniul personal'), TR('limitată la capitalul societății, cu excepții pentru administratori'))
+      + row(TR('Înființare'), Lx(lg.setupSmall), Lx(lg.setupCorp))
+      + row(TR('Impozitare'), Lx(lg.taxSmall), Lx(lg.taxCorp))
+      + row(TR('Atragerea de finanțare'), TR('mai greu de finanțat și de combinat cu parteneri'), TR('potrivit pentru credit, asociați și finanțări nerambursabile'))
+      + row(TR('Angajați și contracte mari'), TR('posibil, dar cu administrare mai limitată'), TR('forma preferată de clienți mari, bănci și licitații'))
+      + '</tbody></table></div>';
+  }
+  function legalFiscalX() {
+    const lg = CY().legal;
+    return `<h5>${e(TR('Fiscalitate și obligații de bază'))}</h5><ul class="rp-bullets">${lg.tax.map(t => `<li>${e(Lx(t))}</li>`).join('')}<li>${e(TT`Plafoanele, cotele și termenele se modifică des: confirmă-le cu ${Lx(lg.advisor)} înainte de înregistrare.`)}</li></ul>`;
+  }
   function renderLegal(chosen, ctx, p, pack) {
     const top = chosen[0].idea, ec = economics(top, ctx, p), fte = fteOf(top, ec);
     const regulated = ['health', 'fin', 'pro', 'transport'].includes(top.cat) || D.permitProfiles(top).some(k => ['health', 'pharmacy', 'finreg', 'security', 'transport'].includes(k));
     const needSrl = ec.capex[1] > 150000 || (fte !== null && fte >= 1) || top.risk >= 2 || regulated || top.cat === 'real';
-    const rec = needSrl ? 'SRL' : TR('PFA sau II');
+    const rec = isRO() ? (needSrl ? 'SRL' : TR('PFA sau II')) : (needSrl ? CY().legal.corp : CY().legal.small);
     const why = needSrl ? [ec.capex[1] > 150000 ? TR('investiția depășește nivelul la care răspunderea nelimitată cu patrimoniul personal este acceptabilă') : null, fte !== null && fte >= 1 ? TR('vei avea angajați și contracte comerciale mai complexe') : null, top.risk >= 2 ? TR('activitatea are risc operațional ridicat') : null, regulated ? TR('activitatea este reglementată și cere asigurări și autorizări de societate') : null, top.cat === 'real' ? TR('proiectele imobiliare se desfășoară de regulă într-o societate dedicată proiectului') : null].filter(Boolean) : [TR('investiția și riscul sunt moderate, iar formalitățile sunt mai simple'), TR('costurile administrative sunt mai mici la început, cu posibilitatea de trecere la SRL pe măsură ce afacerea crește')];
-    const tbl = TT`<div class="rp-table-wrap"><table class="rp-table"><thead><tr><th>Criteriu</th><th>PFA / II</th><th>SRL</th></tr></thead><tbody>
+    const tbl = !isRO() ? legalTblX() : TT`<div class="rp-table-wrap"><table class="rp-table"><thead><tr><th>Criteriu</th><th>PFA / II</th><th>SRL</th></tr></thead><tbody>
       <tr><th scope="row">Răspundere</th><td>nelimitată, cu patrimoniul personal (PFA) sau limitată la patrimoniul afectat (II)</td><td>limitată la capitalul social, cu excepții pentru administratori</td></tr>
       <tr><th scope="row">Înființare</th><td>procedură simplă la ONRC, fără capital social</td><td>act constitutiv, capital social minim legal, declarația beneficiarului real</td></tr>
       <tr><th scope="row">Impozitare</th><td>impozit pe venit (sistem real sau normă de venit, după activitate)</td><td>impozit pe veniturile microîntreprinderii sau impozit pe profit, în funcție de cifra de afaceri și activitate</td></tr>
@@ -621,7 +764,7 @@
       <tr><th scope="row">Atragerea de finanțare</th><td>mai greu de finanțat și de combinat cu parteneri</td><td>potrivit pentru credit, asociați și finanțări nerambursabile</td></tr>
       <tr><th scope="row">Angajați și contracte mari</th><td>posibil, dar cu administrare mai limitată</td><td>forma preferată de clienți mari, bănci și licitații</td></tr></tbody></table></div>`;
     const contracts = TT`<h5>Contracte esențiale pentru direcția prioritară</h5><ul class="rp-bullets">${contractList(top, D.permitProfiles(top), fte).map(t => `<li>${e(t)}</li>`).join('')}</ul>`;
-    const fiscal = TT`<h5>Fiscalitate și obligații de bază</h5><ul class="rp-bullets">
+    const fiscal = !isRO() ? legalFiscalX() : TT`<h5>Fiscalitate și obligații de bază</h5><ul class="rp-bullets">
       <li>Regimul fiscal (microîntreprindere sau impozit pe profit, sistem real sau normă de venit) depinde de cifra de afaceri și de codul CAEN. Plafoanele și cotele se modifică des, deci confirmă-le cu un contabil înainte de înregistrare.</li>
       <li>TVA: înregistrarea devine obligatorie la depășirea plafonului de scutire în vigoare; poți opta și mai devreme dacă ai clienți plătitori de TVA.</li>
       <li>e-Factura este obligatorie în relațiile cu clienți firme, iar casa de marcat fiscală în vânzările către persoane fizice, cu excepțiile prevăzute de lege.</li>
@@ -691,7 +834,7 @@
     const rank = { starter: 0, pro: 1, elite: 2 }, my = rank[pack];
     const items = [
       [TR('Rezumat executiv și profil de piață local'), 0], [TR('Trei direcții personalizate, cu oportunități și riscuri'), 0], [TR('Estimări de investiție și potrivire cu bugetul'), 0], [TR('Acte și autorizări esențiale (listă de bază)'), 0],
-      [TR('Model financiar pe 3 scenarii și costuri de pornire detaliate'), 1], [TR('Proiecție de cash-flow pe 12 luni'), 1], [TR('Forma juridică, fiscalitate și contracte'), 1], [TR('Blueprint de implementare cu acte, instituții și termene (direcția prioritară)'), 1], [TR('Plan de acțiune pe 90 de zile'), 1], [TR('Structură de investiție și finanțare (bugete de la 100.000 lei)'), 1],
+      [TR('Model financiar pe 3 scenarii și costuri de pornire detaliate'), 1], [TR('Proiecție de cash-flow pe 12 luni'), 1], [TR('Forma juridică, fiscalitate și contracte'), 1], [TR('Blueprint de implementare cu acte, instituții și termene (direcția prioritară)'), 1], [TR('Plan de acțiune pe 90 de zile'), 1], [isRO() ? TR('Structură de investiție și finanțare (bugete de la 100.000 lei)') : TT`Structură de investiție și finanțare (bugete de la ${money(100000)})`, 1],
       [TR('Comparație strategică a celor 3 direcții'), 2], [TR('Blueprint complet pentru toate cele 3 direcții'), 2], [TR('Proiecție pe 36 de luni cu grafic comparativ'), 2], [TR('Validare, sensibilitate și indicatori'), 2], [TR('Registru de riscuri, calendar de conformitate și roadmap cu porți'), 2], [TR('Surse extinse și verificare prealabilă (due diligence)'), 2]
     ];
     const names = ['Starter', 'Pro', 'Elite'];
@@ -706,6 +849,7 @@
   };
 
   function salRef(ctx) {
+    if (!isRO()) { const sl = CY().salary; return { net: sl.net * sl.byPp[ctx.pp] / curK(), minOnly: false, estimated: true }; }
     const known = D.salaryRef.byCounty[ctx.county];
     if (known) return { net: known[0], minOnly: known[1], estimated: false };
     return { net: D.salaryRef.fallbackByPp[ctx.pp], minOnly: false, estimated: true };
@@ -717,7 +861,7 @@
     const heads = project ? null : Math.max(1, fte);
     const rows = roles.map(([name, mult, w]) => {
       const norms = project ? 1 : Math.max(0.1, Math.round(heads * w * 10) / 10);
-      const net = sal.net * mult, cost = net * 1.75 * norms;
+      const net = sal.net * mult, cost = net * (isRO() ? 1.75 : CY().empFactor) * norms;
       return { name, norms, net, cost };
     });
     const total = rows.reduce((s, r) => s + r.cost, 0);
@@ -725,8 +869,13 @@
     const note = project
       ? TR('Pentru un proiect imobiliar sau de construcție, echipa este mică și se completează cu constructorul general și subcontractori; costurile lor intră în devizul de execuție.')
       : TT`Costul calculat al personalului (${money(total)}) se compară cu ponderea de aproximativ 44% din costurile fixe din model (${money(modelStaff)}). ${total > modelStaff * 1.25 ? TR('Personalul estimat depășește ponderea din model; verifică dacă volumul poate fi deservit cu mai puține norme.') : total < modelStaff * 0.6 ? TR('Personalul estimat este sub ponderea din model; costul real include și alte categorii.') : TR('Cele două estimări sunt apropiate.')}`;
-    return section(TR('Echipă, roluri și costuri de personal'), 'Pro', TT`<div class="rp-table-wrap"><table class="rp-table"><thead><tr><th>Rol</th><th>Norme întregi</th><th>Salariu net estimat</th><th>Cost total pentru angajator / lună</th></tr></thead><tbody>${rows.map(r => `<tr><td>${e(r.name)}</td><td class="num">${String(r.norms).replace('.', ',')}</td><td class="num">${money(r.net)}</td><td class="num">${money(r.cost)}</td></tr>`).join('')}<tr><td><strong>Total estimat</strong></td><td class="num">${String(Math.round(rows.reduce((s, r) => s + r.norms, 0) * 10) / 10).replace('.', ',')}</td><td></td><td class="num"><strong>${money(total)}</strong></td></tr></tbody></table></div>
+    const secHtml = section(TR('Echipă, roluri și costuri de personal'), 'Pro', TT`<div class="rp-table-wrap"><table class="rp-table"><thead><tr><th>Rol</th><th>Norme întregi</th><th>Salariu net estimat</th><th>Cost total pentru angajator / lună</th></tr></thead><tbody>${rows.map(r => `<tr><td>${e(r.name)}</td><td class="num">${String(r.norms).replace('.', ',')}</td><td class="num">${money(r.net)}</td><td class="num">${money(r.cost)}</td></tr>`).join('')}<tr><td><strong>Total estimat</strong></td><td class="num">${String(Math.round(rows.reduce((s, r) => s + r.norms, 0) * 10) / 10).replace('.', ',')}</td><td></td><td class="num"><strong>${money(total)}</strong></td></tr></tbody></table></div>
       <p class="rp-small">Salariul net de referință pentru județul ${e(ctx.county)}: ${money(sal.net)}${sal.minOnly ? TR(' (valoare minimă raportată)') : ''}${sal.estimated ? TR(' (estimare după nivelul puterii de cumpărare, fără valoare publică pentru județ)') : ''}. Sursa: ${e(D.salaryRef.source)}; media națională netă în 2025, raportată din date INS, este de ${ron(D.salaryRef.national)} lei. Costul total pentru angajator se estimează aproximativ la 1,75 × salariul net și diferă în funcție de facilitățile fiscale aplicabile. ${e(note)}</p>`, 'est');
+    if (isRO()) return secHtml;
+    const i0 = secHtml.lastIndexOf('<p class="rp-small">'), i1 = secHtml.indexOf('</p>', i0);
+    if (i0 < 0 || i1 < 0) return secHtml;
+    const para = TT`<p class="rp-small">Salariul net de referință pentru ${e(Lx(CY().regionOf))} ${e(ctx.county)}: ${money(sal.net)} (estimare orientativă). Sursa: ${e(Lx(CY().salary.source))}. Costul total pentru angajator se estimează aproximativ la ${CY().empFactor.toFixed(2).replace('.', ',')} × salariul net și diferă în funcție de contribuțiile și facilitățile aplicabile. ${e(note)}</p>`;
+    return secHtml.slice(0, i0) + para + secHtml.slice(i1 + 4);
   }
 
   function renderSiteChecklist(top, ctx, ref) {
@@ -746,7 +895,8 @@
   }
 
   function renderFunding(top) {
-    const idea = top.idea, rows = [...D.funding.all, ...(D.funding[idea.cat] || [])];
+    const idea = top.idea;
+    const rows = isRO() ? [...D.funding.all, ...(D.funding[idea.cat] || [])] : [...CY().funding.all, ...(CY().funding[idea.cat] || [])].map(([a, b, c]) => [Lx(a), b, Lx(c)]);
     return section(TR('Surse de finanțare de verificat'), 'Pro', TT`<div class="rp-table-wrap"><table class="rp-table"><thead><tr><th>Tip de finanțare</th><th>Instituție sau intermediar</th><th>Ce de verificat</th></tr></thead><tbody>${rows.map(([a, b, c]) => `<tr><td><strong>${e(a)}</strong></td><td>${e(b)}</td><td>${e(c)}</td></tr>`).join('')}</tbody></table></div><p class="rp-small">Lista conține tipuri de finanțare, nu apeluri deschise. Disponibilitatea, bugetele și criteriile se schimbă; confirmă-le pe site-ul instituției la data depunerii.</p>`, 'hyp');
   }
 
@@ -772,7 +922,7 @@
     const capMid = (ec.capex[0] + ec.capex[1]) / 2;
     const units = Number.isFinite(ec.realist.units) ? Math.min(ec.realist.units, ec.capacity * 0.95) : 0;
     return {
-      price: Math.round(ec.ticket), margin: Math.round((1 - ec.varCost / ec.ticket) * 100), units: Math.round(units * 10) / 10, fixed: Math.round(ec.fixed), capex: Math.round(capMid),
+      price: Math.round(cv(ec.ticket)), margin: Math.round((1 - ec.varCost / ec.ticket) * 100), units: Math.round(units * 10) / 10, fixed: Math.round(cv(ec.fixed)), capex: Math.round(cv(capMid)),
       delay: idea.pricePow ? Math.ceil(idea.months * 0.5) : 0, ramp: idea.pricePow ? Math.max(6, Math.round(idea.months * 0.5)) : ['food', 'tourism', 'health', 'retail'].includes(idea.cat) ? 8 : 6,
       loan: 0, rate: 9, years: 7
     };
@@ -805,12 +955,12 @@
     const render = () => {
       const q = read(); const res = simulate(q);
       const out = host.querySelector('#tool-out');
-      const fm = (n) => (n < 0 ? '−' : '') + money(Math.abs(n));
+      const fm = (n) => (n < 0 ? '−' : '') + moneyD(Math.abs(n));
       const cards = [
         [TR('Rezultat lunar la regim stabil'), fm(res.steadyNet), res.steadyNet >= 0 ? 'ok' : 'bad'],
-        q.loan > 0 ? [TR('Rata lunară'), money(res.pmt), 'n'] : null,
+        q.loan > 0 ? [TR('Rata lunară'), moneyD(res.pmt), 'n'] : null,
         q.loan > 0 ? [TR('Acoperirea ratei (DSCR)'), res.dscr === null ? '—' : res.dscr.toFixed(2).replace('.', ','), res.dscr !== null && res.dscr >= 1.3 ? 'ok' : res.dscr !== null && res.dscr >= 1.2 ? 'warn' : 'bad'] : null,
-        q.loan > 0 ? [TR('Dobânzi totale'), money(Math.max(0, res.interest)), 'n'] : null,
+        q.loan > 0 ? [TR('Dobânzi totale'), moneyD(Math.max(0, res.interest)), 'n'] : null,
         [TR('Prag de rentabilitate lunară'), res.be ? TR('luna ') + res.be : TR('după luna 60'), res.be ? (res.be <= 12 ? 'ok' : 'warn') : 'bad'],
         [TR('Recuperarea investiției proprii'), res.pb ? TR('luna ') + res.pb : TR('după luna 60'), res.pb ? (res.pb <= 36 ? 'ok' : 'warn') : 'bad']
       ].filter(Boolean);
@@ -838,7 +988,7 @@
 
   /* ---------- Hartă de concurență ---------- */
   function renderCompetitors(top, ctx, ec, ref) {
-    return section(TR('Hartă de concurență locală'), 'Pro', TT`<div class="rp-tools no-export" id="rp-comp" data-key="cf-comp-${e(ref)}-${e(top.idea.id)}" data-price="${Math.round(ec.ticket)}" data-unit="${e(top.idea.unit)}">
+    return section(TR('Hartă de concurență locală'), 'Pro', TT`<div class="rp-tools no-export" id="rp-comp" data-key="cf-comp-${e(ref)}-${e(top.idea.id)}" data-price="${Math.round(cv(ec.ticket))}" data-unit="${e(top.idea.unit)}">
       <p class="rp-lead">${e(top.idea.t)} în ${e(ctx.name)}</p>
       <p>Adaugă concurenții pe care i-ai identificat (Google Maps, anunțuri, vizite). Aplicația calculează prețul mediu și poziționarea ta.</p>
       <form class="rp-comp-form" id="comp-form"><label><span>Concurent</span><input id="comp-name" maxlength="60" required></label><label><span>Preț (lei)</span><input id="comp-price" type="number" min="0" step="any" required></label><label><span>Scor recenzii (1–5)</span><input id="comp-rating" type="number" min="1" max="5" step="0.1"></label><label><span>Distanță (km)</span><input id="comp-dist" type="number" min="0" step="0.1"></label><button type="submit" class="rp-chipbtn">Adaugă</button></form>
@@ -853,8 +1003,8 @@
       if (!list.length) { out.innerHTML = TR('<p class="rp-small">Nu ai adăugat încă niciun concurent.</p>'); return; }
       const prices = list.map(c => c.price), avg = prices.reduce((a, b) => a + b, 0) / prices.length;
       const diff = (ref / avg - 1) * 100;
-      out.innerHTML = TT`<div class="rp-kpis"><div class="rp-kpi"><span>Concurenți</span><strong>${list.length}</strong></div><div class="rp-kpi"><span>Preț mediu</span><strong>${money(avg)}</strong></div><div class="rp-kpi"><span>Interval</span><strong>${range(Math.min(...prices), Math.max(...prices))}</strong></div><div class="rp-kpi rp-kpi-${Math.abs(diff) <= 15 ? 'ok' : 'warn'}"><span>Prețul tău din model față de medie</span><strong>${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(0)}%</strong></div></div>
-      <div class="rp-table-wrap"><table class="rp-table"><thead><tr><th>Concurent</th><th>Preț</th><th>Recenzii</th><th>Distanță</th><th></th></tr></thead><tbody>${list.map((c, i) => TT`<tr><td>${e(c.name)}</td><td class="num">${money(c.price)}</td><td class="num">${c.rating ? c.rating : '—'}</td><td class="num">${c.dist != null ? c.dist + ' km' : '—'}</td><td><button type="button" class="rp-chipbtn" data-del="${i}">Șterge</button></td></tr>`).join('')}</tbody></table></div>`;
+      out.innerHTML = TT`<div class="rp-kpis"><div class="rp-kpi"><span>Concurenți</span><strong>${list.length}</strong></div><div class="rp-kpi"><span>Preț mediu</span><strong>${moneyD(avg)}</strong></div><div class="rp-kpi"><span>Interval</span><strong>${rangeD(Math.min(...prices), Math.max(...prices))}</strong></div><div class="rp-kpi rp-kpi-${Math.abs(diff) <= 15 ? 'ok' : 'warn'}"><span>Prețul tău din model față de medie</span><strong>${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(0)}%</strong></div></div>
+      <div class="rp-table-wrap"><table class="rp-table"><thead><tr><th>Concurent</th><th>Preț</th><th>Recenzii</th><th>Distanță</th><th></th></tr></thead><tbody>${list.map((c, i) => TT`<tr><td>${e(c.name)}</td><td class="num">${moneyD(c.price)}</td><td class="num">${c.rating ? c.rating : '—'}</td><td class="num">${c.dist != null ? c.dist + ' km' : '—'}</td><td><button type="button" class="rp-chipbtn" data-del="${i}">Șterge</button></td></tr>`).join('')}</tbody></table></div>`;
       out.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { list.splice(Number(b.dataset.del), 1); store.set(key, list); draw(); }));
     };
     host.querySelector('#comp-form').addEventListener('submit', (ev) => {
@@ -984,9 +1134,11 @@
     host.innerHTML = TT`<h6>Rapoartele tale recente (salvate doar în acest browser)</h6><ul>${list.map((h, i) => `<li><span><strong>${e(h.name)}</strong> · ${e(packageNames()[h.pack] || h.pack)} · ${e(new Date(h.ts).toLocaleDateString(CF_I18N.locale))}</span><button type="button" class="rp-chipbtn" data-open="${i}">Redeschide</button></li>`).join('')}</ul><button type="button" class="rp-chipbtn" id="hist-clear">Șterge istoricul</button>`;
     host.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => {
       const h = list[Number(b.dataset.open)]; if (!h) return;
-      Object.entries(h.profile).forEach(([k, v]) => { const f = form.elements[k]; if (f && f.type !== 'checkbox') f.value = v; });
-      countySelect.dispatchEvent(new Event('change')); cityInput.value = h.profile.city; refreshCityHint();
-      showReport(h.profile, false);
+      applyCountry(h.profile.country || 'RO').then(() => {
+        Object.entries(h.profile).forEach(([k, v]) => { const f = form.elements[k]; if (f && f.type !== 'checkbox') f.value = v; });
+        countySelect.dispatchEvent(new Event('change')); cityInput.value = h.profile.city; refreshCityHint();
+        showReport(h.profile, false);
+      });
     }));
     const clr = host.querySelector('#hist-clear'); if (clr) clr.addEventListener('click', () => { store.set('cf-history', []); renderHistory(); });
   }
@@ -1025,7 +1177,8 @@
       [TT`Camera de Comerț și Industrie ${ctx.county}`, TR('Studii de piață locale și contacte de afaceri')],
       [TR('Google Maps și platforme de recenzii'), TT`Audit al concurenților direcți din ${ctx.name}: număr, prețuri, recenzii`]
     ];
-    if (pack === 'elite') rows.push(['ANAF', TR('Regim fiscal (microîntreprindere, PFA), TVA și obligații de raportare')], [TR('Evidențe de piață ale furnizorilor'), TR('Oferte reale pentru echipamente și consumabile')]);
+    if (!isRO()) { rows.length = 0; CY().sources.forEach(([a, b]) => rows.push([a, Lx(b)])); rows.push([TR('Google Maps și platforme de recenzii'), TT`Audit al concurenților direcți din ${ctx.name}: număr, prețuri, recenzii`]); }
+    if (pack === 'elite') { if (isRO()) rows.push(['ANAF', TR('Regim fiscal (microîntreprindere, PFA), TVA și obligații de raportare')]); rows.push([TR('Evidențe de piață ale furnizorilor'), TR('Oferte reale pentru echipamente și consumabile')]); }
     return section(TT`Verificarea datelor pentru ${ctx.name}`, TR('Surse recomandate'), TT`<div class="rp-table-wrap"><table class="rp-table"><thead><tr><th>Sursă</th><th>Ce verifici</th></tr></thead><tbody>${rows.map(([a, b]) => `<tr><td>${e(a)}</td><td>${e(b)}</td></tr>`).join('')}</tbody></table></div>`);
   }
 
@@ -1037,7 +1190,7 @@
         <li><strong>Estimări:</strong> nivelul concurenței și puterea de cumpărare sunt aprecieri relative, nu statistici.</li>
         <li><strong>Ipoteze:</strong> investițiile, costurile, prețurile și marjele sunt intervale de lucru, ajustate pentru oraș, și trebuie înlocuite cu oferte și prețuri reale.</li>
       </ul>
-      <p class="report-warning">${TR('Cifrele din raport sunt estimări orientative. Raportul nu constituie consultanță financiară, juridică sau fiscală și nu garantează profit.')}</p>`);
+      <p class="report-warning">${TR('Cifrele din raport sunt estimări orientative. Raportul nu constituie consultanță financiară, juridică sau fiscală și nu garantează profit.')}</p>` + (isRO() ? '' : `<p class="rp-small">${e(TT`Pentru ${Lx(CCS.nameLabels[COUNTRY])}, modelul pornește de la un set de costuri și prețuri de lucru convertite în euro cu un coeficient de cost pe țară (×${CY().costIdx.toFixed(2).replace('.', ',')} față de nivelul de referință), iar salariile, formele juridice, taxele și finanțările sunt cele ale țării. Orașele din listă au peste 20.000 de locuitori; profilul economic al fiecărui oraș este derivat prin reguli din poziție, dimensiune și funcție administrativă, nu din statistici locale. Toate valorile sunt orientative și se confirmă cu surse oficiale.`)}</p>`));
   }
 
   /* ---------- Răspunsuri directe, în funcție de profil ---------- */
@@ -1062,16 +1215,16 @@
     cards.push([TR('Ce să faci'), TT`<strong>${e(idea.t)}</strong> în ${e(ctx.name)}. ${e(why)} ${e(TR(exp))}`]);
     // 2. Cât costă
     const costTxt = fits === 'ok'
-      ? TT`Investiția inițială este de ${range(ec.capex[0], ec.capex[1])} și încape în bugetul tău (${e(TR(profile.budget))}). Poți păstra aproximativ ${money(Math.max(0, ceil - mid))} ca rezervă.`
+      ? TT`Investiția inițială este de ${range(ec.capex[0], ec.capex[1])} și încape în bugetul tău (${e(BL(profile.budget))}). Poți păstra aproximativ ${money(Math.max(0, ceil - mid))} ca rezervă.`
       : fits === 'part'
         ? TT`Investiția este de ${range(ec.capex[0], ec.capex[1])}. Partea de jos a intervalului încape în buget, partea de sus nu. Pornește cu varianta minimă (${money(ec.capex[0])}) și adaugă echipament sau stoc doar după primii clienți plătitori.`
-        : TT`Investiția de ${range(ec.capex[0], ec.capex[1])} depășește bugetul declarat (${e(TR(profile.budget))}). Alege o direcție mai ieftină din cele de mai jos sau mărește bugetul.`;
+        : TT`Investiția de ${range(ec.capex[0], ec.capex[1])} depășește bugetul declarat (${e(BL(profile.budget))}). Alege o direcție mai ieftină din cele de mai jos sau mărește bugetul.`;
     cards.push([TR('Cât costă'), costTxt]);
     // 3. Ce poți câștiga
     let earn;
     if (!Number.isFinite(ec.realist.units)) earn = TR('La prețurile estimate, marja nu acoperă costurile fixe. Crește prețul sau reduce costurile înainte de lansare.');
     else if (load <= 1) earn = TT`Pentru ${money(ec.refGoal)} net pe lună ai nevoie de aproximativ ${ron(unitN)} × „${e(unitBase(idea.unit))}” pe lună, adică ${Math.round(load * 100)}% din ce poți face la orele declarate.${hrsNeeded ? TT` Asta înseamnă cam ${hrsNeeded} ore pe săptămână.` : ''}`;
-    else earn = TT`Pentru ${money(ec.refGoal)} net pe lună ar trebui ${ron(unitN)} × „${e(unitBase(idea.unit))}” pe lună, mai mult decât poți face la orele declarate (${Math.round(load * 100)}% din capacitate). Realist, la timpul tău ajungi la aproximativ ${money(Math.max(0, maxNet * 0.6))} net pe lună; pentru ținta completă ai nevoie de ${hrsNeeded ? 'aproximativ ' + hrsNeeded + ' ore pe săptămână' : 'mai multă capacitate'} sau de un ajutor.`;
+    else earn = TT`Pentru ${money(ec.refGoal)} net pe lună ar trebui ${ron(unitN)} × „${e(unitBase(idea.unit))}” pe lună, mai mult decât poți face la orele declarate (${Math.round(load * 100)}% din capacitate). Realist, la timpul tău ajungi la aproximativ ${money(Math.max(0, maxNet * 0.6))} net pe lună; pentru ținta completă ai nevoie de ${hrsNeeded ? TT`aproximativ ${hrsNeeded} ore pe săptămână` : TR('mai multă capacitate')} sau de un ajutor.`;
     cards.push([TR('Ce poți câștiga realist'), earn]);
     // 4. Primul pas
     const step = p.risk === 0 ? TR('Testează fără să cheltui: caută 3 clienți care plătesc un avans sau o precomandă.') : p.risk === 2 ? TR('Fă un pilot scurt cu preț real, apoi mărește investiția în pași.') : TR('Fă un test controlat de 30 de zile cu 3–5 clienți plătitori.');
@@ -1257,7 +1410,19 @@
     } catch (_) { live.textContent = TR('Căutarea automată nu a putut fi făcută din browser. Folosește linkurile oficiale de mai jos.'); }
   }
   /* ---------- raportul ---------- */
+  const escRx = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function localizeHtml(html, region) {
+    const gl = CY().glossary, keys = Object.keys(gl).filter(k => k !== 'II').sort((a, b) => b.length - a.length);
+    const rx = new RegExp('(?<![\\p{L}\\p{N}_])(' + keys.map(escRx).join('|') + ')(?![\\p{L}\\p{N}_])', 'gu');
+    const rg = region ? new RegExp('(?:jude[țt]ul|provincia d[ie]|county of|d[ée]partement(?: d[eu]s?)?|Landkreis|Kreis)\\s+' + escRx(region) + '|' + escRx(region) + ' [Cc]ounty', 'g') : null;
+    return html.split(/(<[^>]*>)/).map(part => part.charAt(0) === '<' ? part : (rg ? part.replace(rg, region) : part).replace(rx, (m) => gl[m]).replace(/\((?:lei|RON)\)/g, '(€)').replace(/(\d[\d.]*)\s*(?:de\s+)?(?:lei|Lei|RON)(?![\p{L}])/gu, (m, n) => moneyD(parseInt(n.replace(/\./g, ''), 10) / (CCS.FX || 5)))).join('');
+  }
   function buildReport(profile) {
+    COUNTRY = profile.country || 'RO';
+    const html = buildReportRaw(profile);
+    return isRO() ? html : localizeHtml(html, lastReport && lastReport.ctx ? lastReport.ctx.county : '');
+  }
+  function buildReportRaw(profile) {
     const pack = profile.package;
     const p = parseProfile(profile);
     const ctx = buildContext(profile);
@@ -1272,7 +1437,7 @@
 
     const summaryPoints = [
       TT`<strong>Piața ${e(ctx.name)}:</strong> ${ctx.traits.length ? TT`${e(ctx.tier.label)} cu repere economice în ${e(traitNames)}.` : TT`${e(ctx.tier.label)} fără repere economice distincte în baza de profiluri.`} Puterea de cumpărare este ${e(ppLabels()[ctx.pp])}.`,
-      TT`<strong>Investiție:</strong> ${range(topEc.capex[0], topEc.capex[1])} pentru direcția prioritară, față de bugetul declarat ${e(TR(profile.budget))}.`,
+      TT`<strong>Investiție:</strong> ${range(topEc.capex[0], topEc.capex[1])} pentru direcția prioritară, față de bugetul declarat ${e(BL(profile.budget))}.`,
       p.goal > 0
         ? (Number.isFinite(topEc.realist.units) ? TT`<strong>Obiectiv:</strong> ${money(p.goal)} net pe lună înseamnă aproximativ ${ron(Math.ceil(topEc.realist.units))} × „${e(unitBase(top.idea.unit))}” pe lună${topEc.realist.load > 1 ? TT`, mai mult decât acoperi la ${e(TR(profile.hours || '').toLowerCase())}; vezi răspunsul de mai jos` : TT`, adică ${Math.round(topEc.realist.load * 100)}% din capacitatea ta`}.` : TR('<strong>Obiectiv:</strong> marja estimată nu acoperă costurile fixe; ajustează prețul înainte de lansare.'))
         : TR('<strong>Obiectiv:</strong> nu ai declarat un venit lunar țintă, deci calculele folosesc un reper de ') + money(topEc.refGoal) + TR(' net pe lună, potrivit bugetului ales.')
@@ -1293,17 +1458,17 @@
     const elite = pack === 'elite', notStarter = pack !== 'starter';
     const topEcX = economics(top.idea, ctx, p);
     let prefNote = '';
-    if (p.pref && !chosen.some(x => x.s.prefMatch)) {
-      const pool = D.ideas.filter(i => p.pref.type === 'sub' ? i.sub === p.pref.key : i.cat === p.pref.key);
+    if (p.pref && !chosen.some(x => x.s.prefMatch && !x.s.overBudget)) {
+      const pool = IDEAS().filter(i => p.pref.type === 'sub' ? i.sub === p.pref.key : i.cat === p.pref.key);
       if (pool.length) {
         const minCap = Math.min(...pool.map(i => i.cap[0] * ctx.costMul));
         const label = p.pref.type === 'sub' ? D.subLabels[p.pref.key] : D.catLabels[p.pref.key];
-        prefNote = TT`<p class="rp-alert"><strong>Domeniul ales nu se încadrează în buget.</strong> Cele mai accesibile proiecte din „${e(label)}” încep de la aproximativ ${money(minCap)} în ${e(ctx.name)}, peste plafonul declarat (${e(TR(profile.budget))}). Raportul prezintă cele mai apropiate alternative; poți relua chestionarul cu un buget mai mare.</p>`;
+        prefNote = TT`<p class="rp-alert"><strong>Domeniul ales nu se încadrează în buget.</strong> Cele mai accesibile proiecte din „${e(label)}” încep de la aproximativ ${money(minCap)} în ${e(ctx.name)}, peste plafonul declarat (${e(BL(profile.budget))}). Raportul propune alternative care încap în bugetul tău (întâi din același domeniu, apoi din altele). Pentru domeniul ales, reia chestionarul cu un buget mai mare.</p>`;
       }
     }
     parts.push(section(TR('Pe scurt'), TR('Concluzie'), prefNote + summary + renderAnswer(chosen, ctx, p, profile)));
-    if (elite) { const biz = renderBusiness(profile, ctx, top, topEcX); if (biz) parts.push(markOpen(biz)); }
-    parts.push(`<section class="rp-sec no-export m3-sec"><div class="rp-sec-head"><div><span class="rp-kicker">${e(TR('Harta 3D'))}</span><h4>${e(TR('Afacerea ta pe harta României'))}</h4></div></div><div class="m3-host" data-map3d="${e(JSON.stringify({ county: ctx.county, cat: top.idea.cat, sub: top.idea.sub || '', id: top.idea.id || '', title: top.idea.t, surname: (profile.surname || '').trim() }))}"></div></section>`);
+    if (elite && isRO()) { const biz = renderBusiness(profile, ctx, top, topEcX); if (biz) parts.push(markOpen(biz)); }
+    if (isRO()) parts.push(`<section class="rp-sec no-export m3-sec"><div class="rp-sec-head"><div><span class="rp-kicker">${e(TR('Harta 3D'))}</span><h4>${e(TR('Afacerea ta pe harta României'))}</h4></div></div><div class="m3-host" data-map3d="${e(JSON.stringify({ county: ctx.county, cat: top.idea.cat, sub: top.idea.sub || '', id: top.idea.id || '', title: top.idea.t, surname: (profile.surname || '').trim() }))}"></div></section>`);
     parts.push(renderCityProfile(ctx, pack));
     parts.push(section(pack === 'starter' ? TR('Trei direcții de afaceri') : TR('Direcții analizate'), TR('Recomandări'), `<div class="rp-ideas">${chosen.map((x, i) => renderIdea(x, i, ctx, p, pack)).join('')}</div>`));
     if (elite) parts.push(renderComparison(chosen, ctx, p));
@@ -1322,7 +1487,7 @@
       parts.push(renderPlan(top, ctx, p));
     }
     if (notStarter && p.budget[1] >= 100000) parts.push(renderInvestment(top, ctx, p, pack));
-    if (notStarter) { parts.push(renderFunding(top)); parts.push(renderDocuments(top, ctx, p, topEcX, pack)); parts.push(renderQA()); }
+    if (notStarter) { parts.push(renderFunding(top)); if (isRO()) parts.push(renderDocuments(top, ctx, p, topEcX, pack)); parts.push(renderQA()); }
     if (elite) { parts.push(renderRoadmap(top.idea, ctx, p)); parts.push(renderValidation(chosen, ctx, p)); parts.push(renderRiskRegister(chosen, ctx, p)); parts.push(renderCompliance(top.idea, ctx, p)); }
     parts.push(renderRisks(chosen, ctx, p));
     parts.push(renderSources(ctx, pack));
@@ -1334,7 +1499,7 @@
         <h3>${TR('Raportul tău de afaceri')}<br><em>${e(ctx.name)}, ${e(ctx.county)}</em></h3>
         <dl class="rp-meta">
           <div><dt>Pachet</dt><dd>${e(packageNames()[pack])}</dd></div>
-          <div><dt>Buget</dt><dd>${e(TR(profile.budget))}</dd></div>
+          <div><dt>Buget</dt><dd>${e(BL(profile.budget))}</dd></div>
           <div><dt>Timp disponibil</dt><dd>${p.hoursKnown ? e(TR(profile.hours)) : TR('nespecificat (se presupune 10–20 ore)')}</dd></div>
           <div><dt>Data</dt><dd>${e(date)}</dd></div>
         </dl>
@@ -1349,6 +1514,9 @@
   }
 
   function showReport(profile, isNew, keepScroll) {
+    const cc = profile.country || 'RO';
+    if (cc !== 'RO' && !CTRY[cc]) { ensureCountry(cc).then(() => showReport(profile, isNew, keepScroll)).catch(() => showReport(Object.assign({}, profile, { country: 'RO' }), isNew, keepScroll)); return; }
+    COUNTRY = cc;
     result.innerHTML = buildReport(profile);
     if (window.CF_MAP3D) { try { CF_MAP3D.mountAll(result); } catch (_) { /* fără hartă */ } }
     result.querySelectorAll('.rp-idea').forEach(card => {
@@ -1375,7 +1543,7 @@
   }
 
   document.addEventListener('cf-lang', () => {
-    buildIndustrySelect(); buildCountySelect(); refreshCityList(); refreshCityHint(); renderHistory();
+    buildIndustrySelect(); buildCountrySelect(); buildCountySelect(); refreshCityList(); refreshCityHint(); buildBudgetSelect(); syncCountryLabels(); renderHistory();
     if (lastReport && !reportSection.hidden) showReport(lastReport.profile, false, true);
   });
 
@@ -1428,6 +1596,7 @@
       try {
         const res = await CF_EXPORT.sendViaEndpoint(cfg.checkoutEndpoint, { package: profile.package, email: profile.email, returnUrl: location.origin + location.pathname });
         if (res.ok && res.data && res.data.url) { location.href = res.data.url; return; }
+        if (res.status === 503) { store.set('cf-pending', null); btn.disabled = false; btn.innerHTML = old; showReport(profile, true); return; } /* plata nu e configurată încă: raportul se generează ca înainte */
         $('.form-disclaimer').textContent = TR('Plata nu a putut fi inițiată. Încearcă din nou sau contactează suportul.');
       } catch (_) { $('.form-disclaimer').textContent = TR('Serverul de plată nu a răspuns. Încearcă din nou.'); }
       btn.disabled = false; btn.innerHTML = old; return;
@@ -1442,6 +1611,10 @@
     const pending = store.get('cf-pending', null);
     if (!cfg.checkoutEndpoint || !sid || !pending) return;
     store.set('cf-session', sid); store.set('cf-pending', null);
+    try { history.replaceState(null, '', location.pathname); } catch (_) { /* fără istoric */ }
+    let paid = false;
+    try { const v = await fetch('/api/verify?session_id=' + encodeURIComponent(sid)); const j = await v.json(); paid = !!(j && j.paid && (!j.package || j.package === pending.package)); } catch (_) { paid = false; }
+    if (!paid) { $('.form-disclaimer').textContent = TR('Plata nu a putut fi confirmată. Dacă ai plătit, contactează suportul.'); return; }
     showReport(pending, true);
     if (cfg.sendEndpoint && lastReport) {
       const st = result.querySelector('#rp-status');

@@ -6,9 +6,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="atm.css">
+  <link rel="stylesheet" href="styles.css">
   <script src="i18n.js"></script>
-  <script>window.CF_CONFIG = { checkoutEndpoint: "", sendEndpoint: "/api/send" };</script>
+  <script>window.CF_CONFIG = { checkoutEndpoint: "/api/checkout", sendEndpoint: "/api/send" };</script>
   <script src="data.js" defer></script>
   <script src="data_ideas.js" defer></script>
   <script src="data_core.js" defer></script>
@@ -21,10 +21,15 @@
   <script src="marketing.js" defer></script>
   <script src="export.js" defer></script>
   <script src="map3d.js" defer></script>
+  <script src="countries.js" defer></script>
+  <script src="data_country.js" defer></script>
+  <script src="data_country_it.js" defer></script>
+  <script src="data_country_fr.js" defer></script>
+  <script src="data_country_de.js" defer></script>
+  <script src="data_country_es.js" defer></script>
   <script src="script.js" defer></script>
 
 
-  <script src="atm.js"></script>
   <div class="grain" aria-hidden="true"></div>
   
   <div class="lang-gate" id="lang-gate" role="dialog" aria-modal="true" aria-labelledby="lang-gate-title" hidden data-i18n-skip>
@@ -108,7 +113,7 @@
 
     <section class="how section-shell" id="how">
       <div class="eyebrow">SIMPLU ȘI TRANSPARENT</div>
-      <div class="section-heading how-heading"><h2>Completezi. Alegi.<br><em>Primești analiza.</em></h2><p>Raportul îți oferă o analiză concretă, construită pe date și cifre, pe care te poți baza în decizii. Nu garantează un rezultat: estimările se adaptează factorilor externi, precum piața, prețurile și reglementările, iar informațiile actuale sunt însoțite de surse și de data verificării.</p></div>
+      <div class="section-heading how-heading"><h2>Completezi. Alegi.<br><em>Primești afacerea.</em></h2><p>Raportul îți oferă o analiză concretă, construită pe date și cifre, pe care te poți baza în decizii. Un profit garantat nu este un profit rapid. Noi nu garantăm profitul, dar rezultatele noastre vorbesc de la sine. Estimările se adaptează factorilor externi, precum piața, prețurile și reglementările, iar informațiile actuale sunt însoțite de surse și de data verificării.</p></div>
       <div class="steps-grid">
         <article class="step"><div class="step-number">01</div><div class="step-line"></div><h3>Completezi chestionarul</h3><p>Ne spui despre buget, oraș, experiență, timp și obiective.</p><a href="#questionnaire" class="step-link">Începe aici ↗</a></article>
         <article class="step"><div class="step-number">02</div><div class="step-line"></div><h3>Alegi nivelul raportului</h3><p>Selectezi formatul potrivit nevoii tale și transmiți datele de contact.</p><a href="#pricing" class="step-link">Compară pachetele ↗</a></article>
@@ -122,7 +127,8 @@
         <div class="form-header"><span>YOUR PROFILE</span><span>01 — 08</span></div>
         <div class="form-progress"><span></span></div>
         <div class="form-grid">
-          <label class="field full"><span>Buget disponibil <b>*</b></span><select name="budget" required><option value="" disabled selected>Alege bugetul</option><option value="sub 3.000 lei">Sub 3.000 lei</option><option value="3.000–10.000 lei">3.000–10.000 lei</option><option value="10.000–30.000 lei">10.000–30.000 lei</option><option value="30.000–100.000 lei">30.000–100.000 lei</option><option value="100.000–500.000 lei">100.000–500.000 lei</option><option value="500.000–2.000.000 lei">500.000–2.000.000 lei</option><option value="peste 2.000.000 lei">Peste 2.000.000 lei</option></select></label>
+          <label class="field full"><span id="country-label">Țara <b>*</b></span><select name="country" id="country-select" data-i18n-skip required><option value="RO" selected>România</option></select></label>
+          <label class="field full"><span>Buget disponibil <b>*</b></span><select name="budget" data-i18n-skip required><option value="" disabled selected>Alege bugetul</option><option value="sub 3.000 lei">Sub 3.000 lei</option><option value="3.000–10.000 lei">3.000–10.000 lei</option><option value="10.000–30.000 lei">10.000–30.000 lei</option><option value="30.000–100.000 lei">30.000–100.000 lei</option><option value="100.000–500.000 lei">100.000–500.000 lei</option><option value="500.000–2.000.000 lei">500.000–2.000.000 lei</option><option value="peste 2.000.000 lei">Peste 2.000.000 lei</option></select></label>
           <label class="field full"><span>Pachet dorit <b>*</b></span><select name="package" id="package-select" required><option value="" disabled selected>Selectează pachetul</option><option value="starter">Starter — 89 RON</option><option value="pro">Pro — 149 RON</option><option value="elite">Elite — 349 RON</option></select></label>
           <div class="field full biz-block" id="biz-block" hidden>
             <div class="biz-head"><strong>Ai deja o afacere care nu merge?</strong><small>Doar în Elite: facem o analiză directă a afacerii tale.</small></div>
@@ -139,14 +145,14 @@
                 <span class="bm-l">Cheltuieli</span><input type="number" min="0" name="bizCost1" aria-label="Cheltuieli luna 1"><input type="number" min="0" name="bizCost2" aria-label="Cheltuieli luna 2"><input type="number" min="0" name="bizCost3" aria-label="Cheltuieli luna 3"><input type="number" min="0" name="bizCost4" aria-label="Cheltuieli luna 4"><input type="number" min="0" name="bizCost5" aria-label="Cheltuieli luna 5"><input type="number" min="0" name="bizCost6" aria-label="Cheltuieli luna 6">
               </div></div>
           </div>
-          <label class="field"><span>Județ <b>*</b></span><select name="county" id="county-select" data-i18n-skip required><option value="" disabled selected>Alege județul</option></select></label>
+          <label class="field"><span><span id="region-label" data-i18n-skip>Județ</span> <b>*</b></span><select name="county" id="county-select" data-i18n-skip required><option value="" disabled selected>Alege județul</option></select></label>
           <label class="field"><span>Oraș <b>*</b></span><input name="city" id="city-input" list="city-list" autocomplete="off" placeholder="ex. Cluj-Napoca" required><datalist id="city-list" data-i18n-skip></datalist><small class="field-hint" id="city-hint" aria-live="polite" data-i18n-skip></small></label>
           <label class="field full"><span>Experiență profesională</span><select name="experience"><option value="" selected>Alege varianta potrivită</option><option value="Începător, fără experiență antreprenorială">Începător, fără experiență antreprenorială</option><option value="Am experiență într-un domeniu">Am experiență într-un domeniu</option><option value="Am mai avut o afacere">Am mai avut o afacere</option><option value="Am deja o afacere și vreau să cresc">Am deja o afacere și vreau să cresc</option></select></label>
           <label class="field"><span>Ore disponibile / săptămână</span><select name="hours"><option value="" selected>Selectează</option><option value="Sub 5 ore">Sub 5 ore</option><option value="5–10 ore">5–10 ore</option><option value="10–20 ore">10–20 ore</option><option value="Peste 20 de ore">Peste 20 de ore</option><option value="Full-time">Full-time</option></select></label>
           <label class="field"><span>Domeniu preferat</span><select name="industry" data-i18n-skip><option value="" selected>Deschis la sugestii</option><option value="Servicii locale">Servicii locale</option><option value="Comerț online">Comerț online</option><option value="Servicii digitale">Servicii digitale</option><option value="Educație și training">Educație și training</option><option value="Food & beverage">Food & beverage</option><option value="Producție / handmade">Producție / handmade</option><option value="Turism și ospitalitate">Turism și ospitalitate</option><option value="Sănătate, beauty și wellness">Sănătate, beauty și wellness</option><option value="Construcții și imobiliare">Construcții și imobiliare</option><option value="Agricultură și procesare">Agricultură și procesare</option><option value="Energie și mediu">Energie și mediu</option><option value="Transport și logistică">Transport și logistică</option><option value="Producție industrială">Producție industrială</option><option value="Sport, divertisment și media">Sport, divertisment și media</option><option value="Servicii profesionale și consultanță">Servicii profesionale și consultanță</option><option value="Alt domeniu">Alt domeniu</option></select></label>
           <label class="field"><span>Cum vrei să lucrezi?</span><select name="workstyle"><option value="" selected>Selectează</option><option value="Online, de acasă">Online, de acasă</option><option value="La locație fizică">La locație fizică</option><option value="Hibrid">Hibrid</option><option value="Nu am o preferință">Nu am o preferință</option></select></label>
           <label class="field"><span>Toleranță la risc</span><select name="risk"><option value="" selected>Selectează</option><option value="Scăzută — vreau să testez prudent">Scăzută — vreau să testez prudent</option><option value="Moderată — pot experimenta controlat">Moderată — pot experimenta controlat</option><option value="Ridicată — sunt dispus să investesc în creștere">Ridicată — sunt dispus să investesc în creștere</option></select></label>
-          <label class="field full"><span>Obiectiv financiar lunar (lei)</span><input type="number" name="goal" min="0" placeholder="ex. venit net dorit: 5000"></label>
+          <label class="field full"><span id="goal-label" data-i18n-skip>Obiectiv financiar lunar (lei)</span><input type="number" name="goal" min="0" placeholder="ex. venit net dorit: 5000"></label>
           <label class="field full"><span>Nume de familie (apare pe harta 3D)</span><input name="surname" placeholder="ex. Popescu" autocomplete="family-name" maxlength="30"></label>
           <label class="field full"><span>E-mail pentru livrare <b>*</b></span><input type="email" name="email" placeholder="nume@email.ro" required></label>
         </div>
